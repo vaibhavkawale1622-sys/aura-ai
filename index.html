@@ -1,388 +1,1083 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#050914" />
-  <title>AURA AI — Personal JARVIS & 3D Creator Studio</title>
+  <meta name="theme-color" content="#09090f" />
+  <title>AURA AI — One App = All AI Capabilities</title>
+
+  <!-- Typography: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS & Lucide Icons -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: { 500: '#6366f1', 600: '#4f46e5', violet: '#8b5cf6' }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Supabase & Real Document Processing Engines (PDF, Word, Excel) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-    body { background: #050914; color: #e2e8f0; font-family: 'Plus Jakarta Sans', sans-serif; }
-    .font-hud { font-family: 'Orbitron', sans-serif; }
-    .glass { background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(56, 189, 248, 0.22); }
-    .orb {
-      width: 56px; height: 56px; border-radius: 50%;
-      background: radial-gradient(circle, #38bdf8 0%, #0284c7 55%, #0f172a 90%);
-      box-shadow: 0 0 22px rgba(56, 189, 248, 0.6);
-      transition: all 0.25s ease;
+    * { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.35); border-radius: 9999px; }
+    .glass-dark { background: rgba(15, 16, 28, 0.82); backdrop-filter: blur(18px); border: 1px solid rgba(139, 92, 246, 0.18); }
+    .glass-light { background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(18px); border: 1px solid rgba(99, 102, 241, 0.18); }
+    .aura-gradient { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%); }
+    .aura-text { background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .orb-glow {
+      background: radial-gradient(circle at 30% 30%, #a5b4fc, #6366f1 45%, #4c1d95 85%);
+      box-shadow: 0 0 40px rgba(99, 102, 241, 0.55), inset 0 0 20px rgba(255, 255, 255, 0.35);
+      animation: floatOrb 4s ease-in-out infinite;
     }
-    .orb.listening {
-      animation: pulse 1.1s infinite;
-      background: radial-gradient(circle, #f43f5e 0%, #be123c 60%, #0f172a 90%);
-      box-shadow: 0 0 30px rgba(244, 63, 94, 0.85);
+    @keyframes floatOrb {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.03); }
     }
-    @keyframes pulse { 0%,100% { transform: scale(0.95); } 50% { transform: scale(1.08); } }
-    .nav-active { color: #38bdf8; border-top: 2px solid #38bdf8; background: rgba(56, 189, 248, 0.08); }
+    .wave-bar { animation: waveAnim 1.1s ease-in-out infinite; }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.6s; }
+    @keyframes waveAnim {
+      0%, 100% { height: 14px; }
+      50% { height: 54px; }
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col pb-20">
+<body class="bg-slate-50 text-slate-900 dark:bg-[#09090f] dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
 
-  <!-- CLEAN HEADER -->
-  <header class="glass sticky top-0 z-40 px-3 py-2.5 flex items-center justify-between gap-2">
-    <div class="flex items-center gap-2">
-      <div class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-ping"></div>
-      <div>
-        <h1 id="headerTitle" class="font-hud text-sm sm:text-base font-bold tracking-wider text-sky-400">AURA AI</h1>
-        <p id="headerSub" class="text-[10px] text-emerald-400">100+ LANGUAGES • CLOUD SYNC</p>
+  <!-- ==================== MAINTENANCE / BLOCKED OVERLAY ==================== -->
+  <div id="lockScreenOverlay" class="fixed inset-0 z-[100] hidden bg-[#09090f]/95 backdrop-blur-xl flex items-center justify-center p-6 text-center">
+    <div class="max-w-md w-full glass-dark rounded-3xl p-8 space-y-4">
+      <div class="w-16 h-16 rounded-2xl aura-gradient mx-auto flex items-center justify-center text-white">
+        <i data-lucide="shield-alert" class="w-8 h-8"></i>
       </div>
-    </div>
-
-    <div class="flex items-center gap-1.5">
-      <select id="langSelect" onchange="changeLanguage(this.value)" title="Select Voice & AI Language"
-        class="bg-slate-900 border border-slate-700 text-[11px] rounded-full px-2.5 py-1 text-sky-300 focus:outline-none">
-        <option value="mr-IN">मराठी (Marathi)</option>
-        <option value="hi-IN">हिंदी (Hindi)</option>
-        <option value="en-IN">English</option>
-        <option value="auto">🌐 Auto (100+ Lang)</option>
-        <option value="gu-IN">ગુજરાતી (Gujarati)</option>
-        <option value="ta-IN">தமிழ் (Tamil)</option>
-        <option value="te-IN">తెలుగు (Telugu)</option>
-        <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
-        <option value="bn-IN">বাংলা (Bengali)</option>
-        <option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
-        <option value="ur-PK">اردو (Urdu)</option>
-        <option value="ar-SA">العربية (Arabic)</option>
-        <option value="es-ES">Español (Spanish)</option>
-        <option value="fr-FR">Français (French)</option>
-        <option value="de-DE">Deutsch (German)</option>
-        <option value="ja-JP">日本語 (Japanese)</option>
-        <option value="ko-KR">한국어 (Korean)</option>
-      </select>
-
-      <div class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-[11px] font-bold text-amber-300">
-        <i class="fa-solid fa-coins mr-1"></i><span id="creditBadge">100</span>
-      </div>
-
-      <button id="authBtn" onclick="openAuthModal()" class="text-[11px] px-2.5 py-1 rounded-full bg-sky-500 text-slate-950 font-bold">
-        Login
-      </button>
-
-      <button id="adminHeaderBtn" onclick="switchTab('admin')" class="hidden text-[11px] px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold">
-        <i class="fa-solid fa-shield-halved"></i>
-      </button>
-    </div>
-  </header>
-
-  <!-- MAIN WORKSPACE -->
-  <main class="flex-1 max-w-2xl w-full mx-auto p-3 space-y-3">
-
-    <!-- ==================== TAB 1: AURA AI (JARVIS VOICE & CHAT) ==================== -->
-    <section id="tab-home" class="space-y-3">
-      <div class="flex items-center justify-between gap-2 overflow-x-auto pb-1 text-xs">
-        <div class="flex gap-1.5">
-          <button onclick="handleCommand('on torch')" class="shrink-0 px-3 py-1.5 rounded-full glass hover:border-sky-400">
-            <i class="fa-solid fa-flashlight text-amber-400 mr-1"></i> Torch On
-          </button>
-          <button onclick="handleCommand('off torch')" class="shrink-0 px-3 py-1.5 rounded-full glass hover:border-sky-400">
-            Torch Off
-          </button>
-          <button onclick="handleCommand('open yt and search ai katha short')" class="shrink-0 px-3 py-1.5 rounded-full glass hover:border-sky-400">
-            <i class="fa-brands fa-youtube text-red-500 mr-1"></i> YT Search
-          </button>
-          <button onclick="handleCommand('open instagram')" class="shrink-0 px-3 py-1.5 rounded-full glass hover:border-sky-400">
-            <i class="fa-brands fa-instagram text-pink-500 mr-1"></i> Insta
-          </button>
-        </div>
-        <button onclick="clearChat()" class="shrink-0 text-[11px] px-2.5 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400 hover:text-rose-400">
-          Clear
-        </button>
-      </div>
-
-      <div id="chatBox" class="glass rounded-2xl p-3.5 h-[390px] overflow-y-auto space-y-3 text-sm">
-        <div class="bg-slate-900/90 border border-sky-500/20 rounded-xl p-3">
-          <p class="font-hud text-[11px] text-sky-400 mb-1">AURA AI MULTILINGUAL CORE ONLINE</p>
-          <p class="text-xs text-slate-300 leading-relaxed">
-            Namaskar! Mi <b>AURA AI</b> aahe. Varun tujhi bhasha nivad (Marathi, Hindi, English kinva 100+ bhasha) ani mic dabun bol:<br/>
-            • <b>Phone Control:</b> <i>"Call Nilesh"</i>, <i>"WhatsApp Nilesh Hi"</i>, <i>"Text Nilesh Hello"</i>, <i>"On Torch"</i><br/>
-            • <b>Apps & Alarm:</b> <i>"Open YT and search AI Katha"</i>, <i>"Remind me to upload video at 18:30"</i><br/>
-            • <b>Cloud Sync:</b> Var <b>Login</b> kelyavar tujhe 100 Free Credits, Chats, Contacts ani Settings cloud madhe save rahtil!
-          </p>
-        </div>
-      </div>
-
-      <div class="glass rounded-2xl p-2.5 flex items-center gap-2">
-        <button id="micBtn" onclick="toggleVoice()" class="orb shrink-0 flex items-center justify-center text-white">
-          <i class="fa-solid fa-microphone text-xl"></i>
-        </button>
-        <textarea id="userInput" rows="2" placeholder="Kontyahi bhashet bol kinva type kar..."
-          onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendText();}"
-          class="flex-1 bg-slate-900/90 text-sm rounded-xl p-2.5 border border-slate-700 focus:outline-none focus:border-sky-400"></textarea>
-        <button onclick="sendText()" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-4 py-3.5 rounded-xl">
-          <i class="fa-solid fa-paper-plane"></i>
-        </button>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2: 3D STORY, AUDIO, GRAPHICS & UPLOAD STUDIO ==================== -->
-    <section id="tab-studio" class="space-y-3 hidden">
-      <div class="glass rounded-2xl p-4 space-y-3">
-        <h2 class="font-hud text-xs text-sky-400"><i class="fa-solid fa-film mr-1"></i> 3D RHYME, AUDIO, GRAPHICS & UPLOAD STUDIO</h2>
-        <textarea id="studioIdea" rows="3" placeholder="Short idea tak (e.g. Lahan balanche vegetable train che 3D realistic rhyme banav)..."
-          class="w-full bg-slate-900 text-sm rounded-xl p-3 border border-slate-700 focus:outline-none focus:border-sky-400"></textarea>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btnGenAll" onclick="createFullVideoPackage()" class="bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs">
-            <i class="fa-solid fa-clapperboard mr-1"></i> Full 3D Story + YT/Insta Kit
-          </button>
-          <button onclick="create3DImage()" class="bg-emerald-500 text-slate-950 font-bold py-2.5 rounded-xl text-xs">
-            <i class="fa-solid fa-image mr-1"></i> 3D Graphics / Photo Banav
-          </button>
-        </div>
-      </div>
-
-      <div id="imgCard" class="glass rounded-2xl p-3 hidden text-center space-y-2">
-        <img id="aiImage" src="" alt="3D Visual" class="w-full max-h-72 object-contain rounded-xl border border-slate-700 mx-auto" />
-        <a id="imgDownload" href="" target="_blank" class="inline-block text-xs bg-sky-500/20 text-sky-300 px-3 py-1.5 rounded-lg">Open / Download 3D Photo</a>
-      </div>
-
-      <div id="studioResultCard" class="glass rounded-2xl p-4 hidden space-y-2">
-        <div class="flex justify-between items-center">
-          <span class="font-hud text-xs text-emerald-400">COMPLETE 3D VIDEO & UPLOAD PACKAGE</span>
-          <div class="flex gap-2">
-            <button onclick="speakText(document.getElementById('studioOutput').innerText)" class="text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-lg">
-              <i class="fa-solid fa-volume-high mr-1"></i> Audio Aika
-            </button>
-            <button onclick="copyText('studioOutput')" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg">Copy</button>
-          </div>
-        </div>
-        <div id="studioOutput" class="text-xs text-slate-200 whitespace-pre-line leading-relaxed"></div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: YOUTUBE CHANNEL MONITOR & DAILY AUTO-STORY ==================== -->
-    <section id="tab-yt" class="space-y-3 hidden">
-      <div class="glass rounded-2xl p-4 space-y-3">
-        <h2 class="font-hud text-xs text-red-400"><i class="fa-brands fa-youtube mr-1"></i> YOUTUBE CHANNEL MONITOR & DAILY AUTO-STORY</h2>
-        <div class="flex gap-2">
-          <input id="ytChannelId" type="text" placeholder="YouTube Channel ID (e.g. UCxxxxxxxx)" class="flex-1 bg-slate-900 text-xs rounded-xl p-2.5 border border-slate-700" />
-          <button onclick="saveAndFetchYT()" class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 rounded-xl text-xs">
-            Monitor
-          </button>
-        </div>
-
-        <div id="ytStatsGrid" class="grid grid-cols-3 gap-2 text-center hidden">
-          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-            <p class="text-[10px] text-slate-400">Subscribers</p>
-            <p id="ytSubs" class="font-hud text-sm font-bold text-sky-400">-</p>
-          </div>
-          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-            <p class="text-[10px] text-slate-400">Total Views</p>
-            <p id="ytViews" class="font-hud text-sm font-bold text-emerald-400">-</p>
-          </div>
-          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-            <p class="text-[10px] text-slate-400">Total Videos</p>
-            <p id="ytVideos" class="font-hud text-sm font-bold text-amber-400">-</p>
-          </div>
-        </div>
-
-        <button id="btnDailyStory" onclick="generateDailyYTStory()" class="w-full bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold py-2.5 rounded-xl text-xs">
-          <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Rojchi Navin Story Video + Description Banav
-        </button>
-      </div>
-
-      <div id="ytDailyCard" class="glass rounded-2xl p-4 hidden space-y-2">
-        <div class="flex justify-between items-center">
-          <span class="font-hud text-xs text-amber-400">TODAY'S AUTO-STORY & SEO DESCRIPTION</span>
-          <button onclick="copyText('ytDailyOutput')" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg">Copy</button>
-        </div>
-        <div id="ytDailyOutput" class="text-xs text-slate-200 whitespace-pre-line leading-relaxed"></div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 4: MY PROFILE, BRAIN & CLOUD SYNC ==================== -->
-    <section id="tab-brain" class="space-y-3 hidden">
-      <div class="glass rounded-2xl p-4 flex items-center justify-between">
-        <div>
-          <p id="profileEmail" class="text-xs font-bold text-sky-300">Guest User (Local Mode)</p>
-          <p id="profileRole" class="text-[11px] text-slate-400">Plan: Free • Credits: 100</p>
-        </div>
-        <button id="profileAuthAction" onclick="openAuthModal()" class="bg-sky-500 text-slate-950 font-bold px-3.5 py-1.5 rounded-xl text-xs">
-          Login / Signup
-        </button>
-      </div>
-
-      <div class="glass rounded-2xl p-4 space-y-2.5">
-        <h2 class="font-hud text-xs text-sky-400"><i class="fa-solid fa-brain mr-1"></i> MAZHA SWATAHCHA AI BRAIN & SETTINGS</h2>
-        <input id="cfgAiName" type="text" placeholder="AI Name (AURA AI)" class="w-full bg-slate-900 text-xs rounded-xl p-2.5 border border-slate-700" />
-        <textarea id="cfgBrain" rows="3" placeholder="AI la shikav ki tyane kase bolave ani tujhya channel baddal mahiti..."
-          class="w-full bg-slate-900 text-xs rounded-xl p-2.5 border border-slate-700"></textarea>
-        <div>
-          <label class="text-[11px] text-slate-400">Engine Key (Google AI Studio Free Key)</label>
-          <input id="cfgApiKey" type="password" placeholder="AIzaSy..." class="w-full mt-1 bg-slate-900 text-xs rounded-xl p-2.5 border border-slate-700" />
-        </div>
-        <button onclick="saveBrain()" class="w-full bg-sky-500 text-slate-950 font-bold py-2.5 rounded-xl text-xs">
-          Save Brain & Sync to Cloud
-        </button>
-      </div>
-
-      <div class="glass rounded-2xl p-4 space-y-2">
-        <h3 class="font-hud text-xs text-emerald-400"><i class="fa-solid fa-phone mr-1"></i> CLOUD CONTACTS (CALL / WHATSAPP / SMS)</h3>
-        <div class="flex gap-1.5">
-          <input id="cName" placeholder="Name (Nilesh)" class="w-1/2 bg-slate-900 text-xs p-2 rounded-lg border border-slate-700" />
-          <input id="cPhone" placeholder="919876543210" class="w-1/2 bg-slate-900 text-xs p-2 rounded-lg border border-slate-700" />
-          <button onclick="addContact()" class="bg-emerald-500 text-slate-950 font-bold px-3 rounded-lg text-xs">+</button>
-        </div>
-        <div id="contactList" class="space-y-1.5 text-xs max-h-32 overflow-y-auto"></div>
-      </div>
-
-      <div class="glass rounded-2xl p-4 space-y-2">
-        <h3 class="font-hud text-xs text-amber-400"><i class="fa-solid fa-bell mr-1"></i> CLOUD REMINDERS & ALARMS</h3>
-        <div class="flex gap-1.5">
-          <input id="remText" placeholder="Kaam liha..." class="flex-1 bg-slate-900 text-xs p-2 rounded-lg border border-slate-700" />
-          <input id="remTime" type="time" class="bg-slate-900 text-xs p-2 rounded-lg border border-slate-700" />
-          <button onclick="addReminder()" class="bg-amber-400 text-slate-950 font-bold px-3 rounded-lg text-xs">+</button>
-        </div>
-        <div id="reminderList" class="space-y-1.5 text-xs max-h-32 overflow-y-auto"></div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 5: SUPER ADMIN PANEL (REAL POSTGRESQL CONTROL) ==================== -->
-    <section id="tab-admin" class="space-y-3 hidden">
-      <div class="glass rounded-2xl p-4 space-y-3 border-rose-500/40">
-        <div class="flex justify-between items-center">
-          <h2 class="font-hud text-xs text-rose-400"><i class="fa-solid fa-shield-halved mr-1"></i> SUPER ADMIN & LIVE USER CONTROL</h2>
-          <button onclick="loadAdminDashboard()" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg">Refresh DB</button>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2 text-center">
-          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-            <p class="text-[10px] text-slate-400">Registered Users</p>
-            <p id="admTotalUsers" class="font-hud text-base font-bold text-sky-400">-</p>
-          </div>
-          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-            <p class="text-[10px] text-slate-400">Database Status</p>
-            <p class="font-hud text-xs font-bold text-emerald-400 mt-1">POSTGRES LIVE</p>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <p class="font-hud text-[11px] text-slate-300">REGISTERED USERS & CREDIT CONTROL</p>
-          <div id="adminUserList" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
-        </div>
-
-        <div class="space-y-1.5">
-          <p class="font-hud text-[11px] text-slate-300">RECENT CREDIT LEDGER LOGS</p>
-          <div id="adminLedgerList" class="bg-slate-950 p-2.5 rounded-xl font-mono text-[11px] text-emerald-400 max-h-40 overflow-y-auto space-y-1"></div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- LOGIN / SIGNUP MODAL -->
-  <div id="authModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4">
-    <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-3">
-      <div class="flex justify-between items-center">
-        <h3 class="font-hud text-sm text-sky-400">AURA AI CLOUD ACCOUNT</h3>
-        <button onclick="closeAuthModal()" class="text-slate-400 text-lg">×</button>
-      </div>
-      <p class="text-xs text-slate-400">Login karun tujhe 100 Free Credits, Chats, Contacts ani Language settings cloud var save kar.</p>
-      <input id="authEmail" type="email" placeholder="Email ID (e.g. vaibhav@gmail.com)" class="w-full bg-slate-900 text-xs p-2.5 rounded-xl border border-slate-700" />
-      <input id="authPass" type="password" placeholder="Password (min 6 characters)" class="w-full bg-slate-900 text-xs p-2.5 rounded-xl border border-slate-700" />
-      <div class="grid grid-cols-2 gap-2 pt-1">
-        <button onclick="handleAuth('login')" class="bg-sky-500 text-slate-950 font-bold py-2.5 rounded-xl text-xs">Login</button>
-        <button onclick="handleAuth('signup')" class="bg-emerald-500 text-slate-950 font-bold py-2.5 rounded-xl text-xs">Create Account</button>
-      </div>
-      <p id="authMsg" class="text-[11px] text-amber-300 text-center"></p>
+      <h2 id="lockOverlayTitle" class="text-xl font-bold text-white">Account Restricted</h2>
+      <p id="lockOverlayDesc" class="text-sm text-slate-400">Your access is currently paused by Super Admin or system maintenance is active.</p>
+      <button onclick="logoutUser()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm">Sign Out</button>
     </div>
   </div>
 
-  <!-- CLEAN 4-TAB NAVIGATION -->
-  <nav class="glass fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 text-center text-[11px] font-medium">
-    <button id="nav-home" onclick="switchTab('home')" class="py-3 nav-active flex flex-col items-center gap-1">
-      <i class="fa-solid fa-microphone-lines text-base"></i> AURA AI
-    </button>
-    <button id="nav-studio" onclick="switchTab('studio')" class="py-3 text-slate-400 flex flex-col items-center gap-1">
-      <i class="fa-solid fa-wand-magic-sparkles text-base"></i> 3D Studio
-    </button>
-    <button id="nav-yt" onclick="switchTab('yt')" class="py-3 text-slate-400 flex flex-col items-center gap-1">
-      <i class="fa-brands fa-youtube text-base"></i> YT Monitor
-    </button>
-    <button id="nav-brain" onclick="switchTab('brain')" class="py-3 text-slate-400 flex flex-col items-center gap-1">
-      <i class="fa-solid fa-user-gear text-base"></i> Profile & Brain
-    </button>
-  </nav>
+  <!-- ========================================================================= -->
+  <!-- INTERFACE 1: USER PANEL (DESKTOP SIDEBAR + MAIN CHAT + MOBILE DOCK)       -->
+  <!-- ========================================================================= -->
+  <div id="userPanelWrapper" class="flex min-h-screen">
+
+    <!-- Mobile Backdrop for Sidebar -->
+    <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden"></div>
+
+    <!-- RESPONSIVE LEFT SIDEBAR -->
+    <aside id="appSidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 -translate-x-full lg:translate-x-0 transition-transform duration-200 bg-white dark:bg-[#0d0e17] border-r border-slate-200 dark:border-slate-800/80 flex flex-col justify-between p-3.5">
+      <div class="space-y-3 overflow-y-auto flex-1 pr-1">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl aura-gradient flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+              <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <span class="font-extrabold text-base tracking-tight">AURA <span class="text-indigo-500">AI</span></span>
+              <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">ONE APP • ALL AI</p>
+            </div>
+          </div>
+          <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- New Chat & Temporary Chat Row -->
+        <div class="flex gap-1.5">
+          <button onclick="startNewChat(false)" class="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-md shadow-indigo-600/25 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> New Chat
+          </button>
+          <button id="tempChatBtn" onclick="toggleTempChat()" title="Temporary Incognito Chat (Not Saved)" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-violet-500 text-slate-600 dark:text-slate-300 transition">
+            <i data-lucide="venetian-mask" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Search Chats -->
+        <div class="relative">
+          <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-3 text-slate-400"></i>
+          <input id="sidebarSearch" oninput="renderChatHistory()" type="text" placeholder="Search chats & projects..."
+            class="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900/90 border border-transparent focus:border-indigo-500 text-xs focus:outline-none" />
+        </div>
+
+        <!-- Primary Navigation Routes -->
+        <nav class="space-y-0.5 text-xs font-medium">
+          <button onclick="switchUserView('chat')" data-uview="chat" class="u-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-semibold">
+            <i data-lucide="message-square" class="w-4 h-4"></i> AI Chat Home
+          </button>
+          <button onclick="switchUserView('tools')" data-uview="tools" class="u-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i> All AI Tools Hub
+          </button>
+          <button onclick="switchUserView('docs')" data-uview="docs" class="u-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60">
+            <i data-lucide="file-text" class="w-4 h-4"></i> PDF, Word & Excel Studio
+          </button>
+          <button onclick="switchUserView('media')" data-uview="media" class="u-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60">
+            <i data-lucide="clapperboard" class="w-4 h-4"></i> Image, Video & Audio Lab
+          </button>
+          <button onclick="switchUserView('agents')" data-uview="agents" class="u-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60">
+            <i data-lucide="bot" class="w-4 h-4"></i> Study, Business & Agents
+          </button>
+          <button onclick="switchUserView('wallet')" data-uview="wallet" class="u-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60">
+            <i data-lucide="wallet" class="w-4 h-4"></i> Subscription & Wallet
+          </button>
+        </nav>
+
+        <!-- Folders & Projects Filter -->
+        <div class="pt-2 border-t border-slate-200 dark:border-slate-800/80">
+          <div class="flex items-center justify-between px-2 mb-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Folders & Projects</span>
+            <button onclick="createNewFolderPrompt()" class="text-[10px] text-indigo-400 hover:underline">+ Folder</button>
+          </div>
+          <div id="folderPills" class="flex flex-wrap gap-1 px-1">
+            <button onclick="filterByFolder('All')" class="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-400 text-[11px] font-medium">All</button>
+            <button onclick="filterByFolder('Work')" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px]">Work</button>
+            <button onclick="filterByFolder('Study')" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px]">Study</button>
+            <button onclick="filterByFolder('Creative')" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px]">Creative</button>
+          </div>
+        </div>
+
+        <!-- Pinned & Recent Chat History -->
+        <div class="pt-2 border-t border-slate-200 dark:border-slate-800/80 space-y-2">
+          <div id="pinnedChatsSection" class="hidden space-y-1">
+            <p class="px-2 text-[10px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">
+              <i data-lucide="pin" class="w-3 h-3"></i> Pinned Chats
+            </p>
+            <div id="pinnedChatList" class="space-y-0.5"></div>
+          </div>
+
+          <div class="space-y-1">
+            <p class="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Recent History</p>
+            <div id="recentChatList" class="space-y-0.5 max-h-44 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar Footer: Settings, Permissions & User Card -->
+      <div class="pt-2.5 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <button onclick="switchUserView('settings')" class="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 font-medium">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i> Settings
+          </button>
+          <button onclick="openPermissionsModal()" class="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 font-medium">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i> Permissions
+          </button>
+        </div>
+
+        <div onclick="handleUserCardClick()" class="cursor-pointer p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="sidebarAvatar" class="w-8 h-8 rounded-full aura-gradient flex items-center justify-center text-white font-bold text-xs shrink-0">G</div>
+            <div class="truncate">
+              <p id="sidebarUserName" class="text-xs font-semibold truncate">Guest Mode</p>
+              <p id="sidebarUserSub" class="text-[10px] text-slate-400 truncate">Text Chat Only • Sign In</p>
+            </div>
+          </div>
+          <i data-lucide="log-in" id="sidebarAuthIcon" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WORKSPACE -->
+    <div class="flex-1 flex flex-col min-w-0 pb-20 lg:pb-0">
+
+      <!-- TOP HEADER BAR -->
+      <header class="sticky top-0 z-30 h-14 px-3 sm:px-5 bg-white/80 dark:bg-[#09090f]/80 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+
+          <!-- AI Model Selector -->
+          <select id="modelSelector" onchange="state.selectedModel = this.value"
+            class="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:border-indigo-500">
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite</option>
+            <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+            <option value="gpt-4.1">GPT-4.1 Omni</option>
+            <option value="claude-sonnet-4-5">Claude Sonnet 4.5</option>
+            <option value="deepseek-r1">DeepSeek R1</option>
+          </select>
+
+          <!-- Companion Mode Selector (Friend / Best Friend / GF with 18+ Lock) -->
+          <select id="companionSelector" onchange="changeCompanionMode(this.value)"
+            class="hidden sm:block bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 rounded-xl px-2.5 py-1.5 text-xs font-semibold focus:outline-none">
+            <option value="Assistant">Mode: AI Assistant</option>
+            <option value="Friend">Mode: Friend</option>
+            <option value="Best Friend">Mode: Best Friend</option>
+            <option value="GF">Mode: GF (18+)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- 100+ Language Auto-Detect Selector -->
+          <select id="langSelect" onchange="changeLanguage(this.value)"
+            class="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2 py-1.5 text-[11px] font-medium max-w-[115px] sm:max-w-none">
+            <option value="auto">🌐 Auto (100+ Lang)</option>
+            <option value="mr-IN">मराठी (Marathi)</option>
+            <option value="hi-IN">हिंदी (Hindi)</option>
+            <option value="en-IN">English</option>
+            <option value="gu-IN">ગુજરાતી (Gujarati)</option>
+            <option value="ta-IN">தமிழ் (Tamil)</option>
+            <option value="te-IN">తెలుగు (Telugu)</option>
+            <option value="bn-IN">বাংলা (Bengali)</option>
+            <option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
+            <option value="ur-PK">اردو (Urdu)</option>
+            <option value="ar-SA">العربية (Arabic)</option>
+            <option value="es-ES">Español</option>
+            <option value="fr-FR">Français</option>
+            <option value="ja-JP">日本語</option>
+          </select>
+
+          <!-- Credits Badge -->
+          <button onclick="switchUserView('wallet')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-500 text-xs font-bold">
+            <i data-lucide="coins" class="w-3.5 h-3.5"></i>
+            <span id="headerCredits">100</span>
+          </button>
+
+          <!-- Notifications Bell -->
+          <button onclick="toggleNotificationsDrawer()" class="relative p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="notifDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
+          </button>
+
+          <!-- Dark / Light Theme Toggle -->
+          <button onclick="toggleTheme()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" title="Toggle Dark/Light Theme">
+            <i data-lucide="sun-moon" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Super Admin Switch Button (Visible only to Super Admin / Staff) -->
+          <button id="switchToAdminBtn" onclick="openAdminPanel()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-md shadow-rose-600/25">
+            <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Super Admin</span>
+          </button>
+
+          <!-- Auth CTA -->
+          <button id="topLoginBtn" onclick="openAuthModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">
+            Login
+          </button>
+        </div>
+      </header>
+
+      <!-- Temporary Chat Banner -->
+      <div id="tempChatBanner" class="hidden bg-violet-600/15 border-b border-violet-500/30 px-4 py-1.5 text-center text-xs text-violet-300 flex items-center justify-center gap-2">
+        <i data-lucide="venetian-mask" class="w-3.5 h-3.5"></i>
+        <span><b>Temporary Chat Active:</b> Messages are private and will not be saved to history.</span>
+        <button onclick="toggleTempChat()" class="underline font-semibold ml-2">Turn Off</button>
+      </div>
+
+      <!-- Guest Mode Restriction Notice Banner -->
+      <div id="guestBanner" class="bg-indigo-600/10 border-b border-indigo-500/20 px-4 py-1.5 text-center text-[11px] text-slate-600 dark:text-slate-300 flex items-center justify-center gap-2">
+        <span><b>Guest Mode:</b> Unlimited basic text chat unlocked. Login to unlock Photo, Camera, Files, Contacts & Media Studio.</span>
+        <button onclick="openAuthModal()" class="text-indigo-500 font-bold underline">Unlock All</button>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 1A: AI CHAT HOMEPAGE (ChatGPT / Gemini / Perplexity Hybrid)     -->
+      <!-- =================================================================== -->
+      <main id="uview-chat" class="flex-1 flex flex-col max-w-4xl w-full mx-auto px-3 sm:px-6 py-4">
+
+        <!-- Welcome Hero Screen (Shown when chat is empty) -->
+        <div id="chatWelcomeHero" class="flex-1 flex flex-col items-center justify-center text-center py-6 space-y-6">
+          <div class="w-20 h-20 rounded-full orb-glow flex items-center justify-center text-white">
+            <i data-lucide="sparkles" class="w-9 h-9"></i>
+          </div>
+
+          <div class="space-y-1.5 max-w-lg">
+            <p id="greetingTimeText" class="text-xs font-semibold uppercase tracking-widest text-indigo-400">Welcome to AURA AI</p>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Got something on your mind? Let's chat.</h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Unlimited conversations in 100+ languages, document editing, media creation & full voice control.</p>
+          </div>
+
+          <!-- Mobile Companion & Quick Pills -->
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button onclick="openVoiceOrbModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full aura-gradient text-white text-xs font-semibold shadow-lg shadow-indigo-500/25">
+              <i data-lucide="mic" class="w-3.5 h-3.5"></i> Talk with AURA
+            </button>
+            <button onclick="changeCompanionMode('Friend')" class="px-3 py-1.5 rounded-full bg-slate-200/70 dark:bg-slate-800/80 text-xs font-medium hover:border-indigo-500 border border-transparent">Friend Mode</button>
+            <button onclick="changeCompanionMode('Best Friend')" class="px-3 py-1.5 rounded-full bg-slate-200/70 dark:bg-slate-800/80 text-xs font-medium hover:border-indigo-500 border border-transparent">Best Friend</button>
+            <button onclick="changeCompanionMode('GF')" class="px-3 py-1.5 rounded-full bg-pink-500/15 text-pink-400 border border-pink-500/30 text-xs font-medium">GF Mode (18+)</button>
+          </div>
+
+          <!-- 6 Quick-Action Cards (From Reference Desktop UI) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 w-full max-w-3xl text-left">
+            <button onclick="quickPrompt('Help me plan a complete personal project step-by-step.')" class="p-3.5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition flex items-start gap-3">
+              <div class="p-2 rounded-xl bg-indigo-500/10 text-indigo-400"><i data-lucide="folder-kanban" class="w-4 h-4"></i></div>
+              <div><p class="text-xs font-bold">Personal Project</p><p class="text-[11px] text-slate-400">Plan & structure ideas</p></div>
+            </button>
+            <button onclick="quickPrompt('Write a professional email for a job or business proposal.')" class="p-3.5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition flex items-start gap-3">
+              <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-400"><i data-lucide="mail" class="w-4 h-4"></i></div>
+              <div><p class="text-xs font-bold">Generate an Email</p><p class="text-[11px] text-slate-400">Formal or casual drafts</p></div>
+            </button>
+            <button onclick="quickPrompt('Summarize this topic into clear bullet points with key takeaways:')" class="p-3.5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition flex items-start gap-3">
+              <div class="p-2 rounded-xl bg-violet-500/10 text-violet-400"><i data-lucide="align-left" class="w-4 h-4"></i></div>
+              <div><p class="text-xs font-bold">Summarize</p><p class="text-[11px] text-slate-400">Condense long articles</p></div>
+            </button>
+            <button onclick="quickPrompt('Give me 5 creative viral content & video ideas for YouTube and Instagram.')" class="p-3.5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition flex items-start gap-3">
+              <div class="p-2 rounded-xl bg-amber-500/10 text-amber-400"><i data-lucide="lightbulb" class="w-4 h-4"></i></div>
+              <div><p class="text-xs font-bold">Creative Brainstorm</p><p class="text-[11px] text-slate-400">Viral scripts & stories</p></div>
+            </button>
+            <button onclick="quickPrompt('Teach me a complex skill in simple Marathi & English with examples.')" class="p-3.5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition flex items-start gap-3">
+              <div class="p-2 rounded-xl bg-sky-500/10 text-sky-400"><i data-lucide="graduation-cap" class="w-4 h-4"></i></div>
+              <div><p class="text-xs font-bold">Learn Something New</p><p class="text-[11px] text-slate-400">Interactive study tutor</p></div>
+            </button>
+            <button onclick="quickPrompt('Help me solve an Excel formula or coding problem step-by-step.')" class="p-3.5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition flex items-start gap-3">
+              <div class="p-2 rounded-xl bg-rose-500/10 text-rose-400"><i data-lucide="puzzle" class="w-4 h-4"></i></div>
+              <div><p class="text-xs font-bold">Solve a Problem</p><p class="text-[11px] text-slate-400">Code, math & Excel help</p></div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Chat Messages Stream -->
+        <div id="chatMessagesBox" class="hidden flex-1 overflow-y-auto space-y-4 pb-4"></div>
+
+        <!-- UNIVERSAL AI CHAT INPUT BOX -->
+        <div class="mt-auto pt-2">
+          <!-- Attached File / Photo Preview Chip -->
+          <div id="attachmentPreviewBar" class="hidden mb-2 px-3 py-2 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2 truncate">
+              <i data-lucide="paperclip" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+              <span id="attachmentFileName" class="font-medium truncate">file.pdf</span>
+            </div>
+            <button onclick="clearAttachment()" class="text-rose-400 font-bold px-2">Remove</button>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-[#121321] border border-slate-300 dark:border-slate-700/90 focus-within:border-indigo-500 shadow-xl p-3 space-y-2.5">
+            <textarea id="chatInput" rows="2" placeholder="Ask me anything in Marathi, Hindi, English or 100+ languages..."
+              onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendChatMessage();}"
+              class="w-full bg-transparent text-sm resize-none focus:outline-none placeholder:text-slate-400"></textarea>
+
+            <!-- Hidden File Inputs for Gallery Photo, Live Camera, and Documents -->
+            <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handleFileSelected(event, 'image')" />
+            <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleFileSelected(event, 'camera')" />
+            <input type="file" id="docFileInput" accept=".pdf,.doc,.docx,.xlsx,.xls,.csv,.txt" class="hidden" onchange="handleFileSelected(event, 'document')" />
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200 dark:border-slate-800/80">
+              <!-- Left Attachment & Mode Tools -->
+              <div class="flex items-center gap-1 sm:gap-1.5">
+                <button onclick="requireAuthAction(() => document.getElementById('galleryInput').click())" title="Add Photo from Gallery"
+                  class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-1 text-xs">
+                  <i data-lucide="image-plus" class="w-4 h-4 text-indigo-400"></i>
+                  <span class="hidden md:inline">Photo</span>
+                </button>
+                <button onclick="requireAuthAction(() => document.getElementById('cameraInput').click())" title="Open Live Camera"
+                  class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-1 text-xs">
+                  <i data-lucide="camera" class="w-4 h-4 text-emerald-400"></i>
+                  <span class="hidden md:inline">Camera</span>
+                </button>
+                <button onclick="requireAuthAction(() => document.getElementById('docFileInput').click())" title="Attach PDF, Word or Excel"
+                  class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-1 text-xs">
+                  <i data-lucide="file-plus-2" class="w-4 h-4 text-amber-400"></i>
+                  <span class="hidden md:inline">File</span>
+                </button>
+
+                <!-- DeepSearch & Think Pills -->
+                <button id="deepSearchPill" onclick="togglePromptFlag('deepSearch')"
+                  class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-[11px] font-medium flex items-center gap-1 text-slate-500 dark:text-slate-400">
+                  <i data-lucide="globe" class="w-3.5 h-3.5"></i> DeepSearch
+                </button>
+                <button id="thinkPill" onclick="togglePromptFlag('think')"
+                  class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-[11px] font-medium flex items-center gap-1 text-slate-500 dark:text-slate-400">
+                  <i data-lucide="brain-circuit" class="w-3.5 h-3.5"></i> Think
+                </button>
+              </div>
+
+              <!-- Right Voice Orb & Send Button -->
+              <div class="flex items-center gap-1.5">
+                <button onclick="openVoiceOrbModal()" title="Full Voice Mode & Mobile Commands"
+                  class="p-2.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 text-violet-400">
+                  <i data-lucide="mic" class="w-4 h-4"></i>
+                </button>
+                <button id="sendBtn" onclick="sendChatMessage()"
+                  class="px-4 py-2 rounded-xl aura-gradient text-white font-semibold text-xs flex items-center gap-1.5 shadow-md shadow-indigo-500/30">
+                  <span>Send</span>
+                  <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 1B: ALL AI TOOLS HUB (9-Card Grid from Reference UI)           -->
+      <!-- =================================================================== -->
+      <section id="uview-tools" class="hidden max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-5">
+        <div>
+          <h2 class="text-2xl font-extrabold">Harness the Power of <span class="aura-text">AURA AI</span></h2>
+          <p class="text-xs sm:text-sm text-slate-400">Select any specialized AI studio, document editor, or smart assistant.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div onclick="switchUserView('media')" class="cursor-pointer p-5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition space-y-2.5">
+            <div class="w-11 h-11 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center"><i data-lucide="video" class="w-6 h-6"></i></div>
+            <h3 class="font-bold text-base">Video Generator</h3>
+            <p class="text-xs text-slate-400">Create 3D animated storyboards, scripts & social video kits from text ideas.</p>
+          </div>
+
+          <div onclick="switchUserView('media')" class="cursor-pointer p-5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-violet-500 transition space-y-2.5">
+            <div class="w-11 h-11 rounded-xl bg-violet-500/15 text-violet-400 flex items-center justify-center"><i data-lucide="image" class="w-6 h-6"></i></div>
+            <h3 class="font-bold text-base">JPG Photo Generator</h3>
+            <p class="text-xs text-slate-400">Generate high-resolution JPG images & Pixar-style 3D visuals instantly.</p>
+          </div>
+
+          <div onclick="switchUserView('media')" class="cursor-pointer p-5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-cyan-500 transition space-y-2.5">
+            <div class="w-11 h-11 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center"><i data-lucide="wand-2" class="w-6 h-6"></i></div>
+            <h3 class="font-bold text-base">Photo Editor Studio</h3>
+            <p class="text-xs text-slate-400">Adjust filters, brightness, contrast, text overlays & export clean JPGs.</p>
+          </div>
+
+          <div onclick="switchUserView('docs')" class="cursor-pointer p-5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-rose-500 transition space-y-2.5">
+            <div class="w-11 h-11 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center"><i data-lucide="file-edit" class="w-6 h-6"></i></div>
+            <h3 class="font-bold text-base">PDF & Word (`.docx`) Editor</h3>
+            <p class="text-xs text-slate-400">Upload, read, AI-edit & download real PDF and Word documents.</p>
+          </div>
+
+          <div onclick="switchUserView('docs')" class="cursor-pointer p-5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-emerald-500 transition space-y-2.5">
+            <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center"><i data-lucide="table" class="w-6 h-6"></i></div>
+            <h3 class="font-bold text-base">Excel (`.xlsx`) & MS Office</h3>
+            <p class="text-xs text-slate-400">Generate Excel formulas, edit spreadsheets & build PowerPoint outlines.</p>
+          </div>
+
+          <div onclick="switchUserView('media')" class="cursor-pointer p-5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-orange-500 transition space-y-2.5">
+            <div class="w-11 h-11 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center"><i data-lucide="volume-2" class="w-6 h-6"></i></div>
+            <h3 class="font-bold text-base">Audio & Voice Generator</h3>
+            <p class="text-xs text-slate-400">Convert scripts into natural speech across 100+ global languages.</p>
+          </div>
+
+          <div onclick="switchUserView('agents')" class="cursor-pointer p-5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-amber-500 transition space-y-2.5">
+            <div class="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center"><i data-lucide="graduation-cap" class="w-6 h-6"></i></div>
+            <h3 class="font-bold text-base">Study & Exam Assistant</h3>
+            <p class="text-xs text-slate-400">Notes, practice MCQs, assignment feedback & concept explanations.</p>
+          </div>
+
+          <div onclick="switchUserView('agents')" class="cursor-pointer p-5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-sky-500 transition space-y-2.5">
+            <div class="w-11 h-11 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center"><i data-lucide="briefcase" class="w-6 h-6"></i></div>
+            <h3 class="font-bold text-base">Business & Code Studio</h3>
+            <p class="text-xs text-slate-400">Business proposals, invoices, clean code generator & YouTube monitor.</p>
+          </div>
+
+          <div onclick="openVoiceOrbModal()" class="cursor-pointer p-5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 hover:border-purple-500 transition space-y-2.5">
+            <div class="w-11 h-11 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center"><i data-lucide="smartphone" class="w-6 h-6"></i></div>
+            <h3 class="font-bold text-base">JARVIS Mobile Control</h3>
+            <p class="text-xs text-slate-400">Voice-activated calls, WhatsApp, SMS, Torch, YouTube & alarms.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 1C: PDF, WORD, EXCEL & MICROSOFT OFFICE STUDIO (CREATE & EDIT) -->
+      <!-- =================================================================== -->
+      <section id="uview-docs" class="hidden max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-extrabold">PDF, Word, Excel & MS Office Studio</h2>
+            <p class="text-xs text-slate-400">Upload existing PDF/Word/Excel files to edit with AI, or generate brand-new files.</p>
+          </div>
+          <label class="cursor-pointer px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-2">
+            <i data-lucide="upload" class="w-4 h-4"></i> Upload PDF / Word / Excel to Edit
+            <input type="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt" class="hidden" onchange="loadDocumentIntoEditor(event)" />
+          </label>
+        </div>
+
+        <!-- Document Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <input id="docTitleInput" type="text" value="AURA_Document" placeholder="Document File Name"
+                class="bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700/50" />
+              <div class="flex gap-1.5">
+                <button onclick="exportDocument('pdf')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold">Download PDF</button>
+                <button onclick="exportDocument('docx')" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold">Download Word (.docx)</button>
+                <button onclick="exportDocument('xlsx')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Download Excel (.xlsx)</button>
+              </div>
+            </div>
+
+            <textarea id="docEditorArea" rows="13" placeholder="Upload a PDF/Word/Excel file above OR paste/write text here to edit and export..."
+              class="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs leading-relaxed focus:outline-none focus:border-indigo-500"></textarea>
+
+            <div class="flex gap-2">
+              <input id="docAiInstruction" type="text" placeholder="Tell AI how to edit or generate (e.g. 'Fix grammar', 'Translate to Marathi', 'Create Excel formula sheet')..."
+                class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs border border-slate-700/50" />
+              <button id="docAiRunBtn" onclick="aiEditDocument()" class="px-4 py-2 rounded-xl aura-gradient text-white text-xs font-bold">
+                AI Edit / Generate
+              </button>
+            </div>
+          </div>
+
+          <!-- Excel Formula & MS Office Quick Generators -->
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 class="font-bold text-sm flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-indigo-400"></i> MS Office Quick Templates</h3>
+            <div class="space-y-2 text-xs">
+              <button onclick="generateOfficeTemplate('Excel Salary & Attendance Sheet with SUM, IF, VLOOKUP formulas')" class="w-full text-left p-3 rounded-xl bg-slate-100 dark:bg-slate-900 hover:border-indigo-500 border border-transparent">
+                <p class="font-bold text-emerald-400">Excel Formula & Sheet Builder</p>
+                <p class="text-[11px] text-slate-400">Auto-generate tables + working formulas</p>
+              </button>
+              <button onclick="generateOfficeTemplate('Formal Business Letter / Official Application in English & Marathi')" class="w-full text-left p-3 rounded-xl bg-slate-100 dark:bg-slate-900 hover:border-indigo-500 border border-transparent">
+                <p class="font-bold text-blue-400">Word Letter & Report Writer</p>
+                <p class="text-[11px] text-slate-400">Ready-to-export .docx formatting</p>
+              </button>
+              <button onclick="generateOfficeTemplate('10-Slide PowerPoint (PPTX) Presentation Outline with Speaker Notes')" class="w-full text-left p-3 rounded-xl bg-slate-100 dark:bg-slate-900 hover:border-indigo-500 border border-transparent">
+                <p class="font-bold text-amber-400">PowerPoint (PPTX) Slide Deck</p>
+                <p class="text-[11px] text-slate-400">Complete slide-by-slide structure</p>
+              </button>
+              <button onclick="generateOfficeTemplate('Professional Outlook Email Sequence & Meeting Agenda')" class="w-full text-left p-3 rounded-xl bg-slate-100 dark:bg-slate-900 hover:border-indigo-500 border border-transparent">
+                <p class="font-bold text-violet-400">Outlook & Office Suite</p>
+                <p class="text-[11px] text-slate-400">Corporate communication templates</p>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 1D: IMAGE, VIDEO & AUDIO CREATOR STUDIO                        -->
+      <!-- =================================================================== -->
+      <section id="uview-media" class="hidden max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-5">
+        <div>
+          <h2 class="text-xl font-extrabold">Imagination Video, JPG Photo & Audio Studio</h2>
+          <p class="text-xs text-slate-400">Generate 3D Pixar-style JPGs, edit photos on canvas, and produce complete video packages.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- JPG Photo Generator & Live Photo Editor -->
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 class="font-bold text-sm text-indigo-400">1. JPG Photo Generator & Canvas Editor</h3>
+            <div class="flex gap-2">
+              <input id="imgPromptInput" type="text" placeholder="Describe your imagination (e.g. 3D cute train in colorful forest)..."
+                class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs border border-slate-700/50" />
+              <button onclick="requireAuthAction(generateStudioImage)" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Generate JPG</button>
+            </div>
+
+            <div class="bg-slate-950 rounded-xl p-2 flex items-center justify-center min-h-[220px] border border-slate-800">
+              <canvas id="photoEditorCanvas" class="max-w-full max-h-64 rounded-lg"></canvas>
+            </div>
+
+            <!-- Live Photo Editor Controls -->
+            <div class="grid grid-cols-3 gap-2 text-[11px]">
+              <label class="bg-slate-100 dark:bg-slate-900 p-2 rounded-lg">Brightness
+                <input id="edBright" type="range" min="50" max="150" value="100" oninput="applyCanvasFilters()" class="w-full" />
+              </label>
+              <label class="bg-slate-100 dark:bg-slate-900 p-2 rounded-lg">Contrast
+                <input id="edContrast" type="range" min="50" max="150" value="100" oninput="applyCanvasFilters()" class="w-full" />
+              </label>
+              <label class="bg-slate-100 dark:bg-slate-900 p-2 rounded-lg">Saturate
+                <input id="edSaturate" type="range" min="0" max="200" value="100" oninput="applyCanvasFilters()" class="w-full" />
+              </label>
+            </div>
+            <div class="flex justify-between items-center">
+              <label class="text-xs text-indigo-400 cursor-pointer underline">
+                Upload Photo to Edit <input type="file" accept="image/*" class="hidden" onchange="loadLocalPhotoToCanvas(event)" />
+              </label>
+              <button onclick="downloadEditedJpg()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Download JPG</button>
+            </div>
+          </div>
+
+          <!-- 3D Video Story & Audio Generator -->
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 class="font-bold text-sm text-violet-400">2. Imagination Video Script, 3D Scenes & Audio</h3>
+            <textarea id="videoIdeaInput" rows="3" placeholder="Enter video idea (e.g. Kids 3D nursery rhyme about fruits and animals)..."
+              class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs border border-slate-700/50"></textarea>
+            <div class="flex gap-2">
+              <button id="genVideoPkgBtn" onclick="requireAuthAction(generateVideoPackage)" class="flex-1 py-2.5 rounded-xl aura-gradient text-white text-xs font-bold">
+                Create Full Video & 3D Scene Kit
+              </button>
+              <button onclick="speakText(document.getElementById('videoPkgOutput').innerText)" class="px-3.5 py-2.5 rounded-xl bg-slate-800 text-emerald-400 text-xs font-bold">
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div id="videoPkgOutput" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-800 text-xs whitespace-pre-line max-h-64 overflow-y-auto leading-relaxed">
+              Your generated video storyboard, 3D animation prompts, voiceover script, and YouTube/Instagram upload kit will appear here.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 1E: STUDY, BUSINESS, CODING & YOUTUBE AGENTS                   -->
+      <!-- =================================================================== -->
+      <section id="uview-agents" class="hidden max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-5">
+        <h2 class="text-xl font-extrabold">Study, Business, Coding & YouTube Agents</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Study & Business Assistant -->
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 class="font-bold text-sm text-amber-400">Study, Coding & Business Copilot</h3>
+            <select id="agentModeSelect" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs font-semibold">
+              <option value="Study Assistant">Study Assistant (Exam Notes, MCQs, Step-by-Step)</option>
+              <option value="Business Assistant">Business Assistant (Proposals, Billing, Marketing)</option>
+              <option value="Coding Assistant">Coding Assistant (Full-Stack Code & Debugging)</option>
+            </select>
+            <textarea id="agentPromptInput" rows="4" placeholder="Ask your specialized agent..." class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs"></textarea>
+            <button id="runAgentBtn" onclick="runSpecializedAgent()" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Run AI Agent</button>
+            <div id="agentOutputBox" class="p-3 rounded-xl bg-slate-950 text-xs whitespace-pre-line max-h-56 overflow-y-auto border border-slate-800"></div>
+          </div>
+
+          <!-- YouTube Channel Monitor (Preserved Existing Feature) -->
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 class="font-bold text-sm text-rose-400">YouTube Channel Live Monitor & Daily Story</h3>
+            <div class="flex gap-2">
+              <input id="ytChannelInput" type="text" placeholder="YouTube Channel ID (UC...)" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs" />
+              <button onclick="fetchYoutubeStats()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Fetch</button>
+            </div>
+            <div id="ytStatsRow" class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900"><p class="text-[10px] text-slate-400">Subscribers</p><p id="ytSubsVal" class="font-bold text-sm text-indigo-400">-</p></div>
+              <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900"><p class="text-[10px] text-slate-400">Views</p><p id="ytViewsVal" class="font-bold text-sm text-emerald-400">-</p></div>
+              <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900"><p class="text-[10px] text-slate-400">Videos</p><p id="ytVidsVal" class="font-bold text-sm text-amber-400">-</p></div>
+            </div>
+            <button onclick="generateDailyYtIdea()" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">Generate Today's Viral Video & SEO Kit</button>
+            <div id="ytDailyBox" class="p-3 rounded-xl bg-slate-950 text-xs whitespace-pre-line max-h-40 overflow-y-auto border border-slate-800"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 1F: SUBSCRIPTION, CREDIT WALLET & SUPPORT TICKETS              -->
+      <!-- =================================================================== -->
+      <section id="uview-wallet" class="hidden max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-5">
+        <div class="p-5 rounded-2xl aura-gradient text-white flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p class="text-xs uppercase tracking-wider opacity-80">Available Credit Balance</p>
+            <h2 class="text-3xl font-extrabold"><span id="walletCreditsBig">100</span> Credits</h2>
+            <p class="text-xs opacity-90 mt-1">Basic text chat is always unlimited. Credits apply to heavy AI media & exports.</p>
+          </div>
+          <span id="walletPlanBadge" class="px-4 py-1.5 rounded-full bg-white/20 text-xs font-bold">Current Plan: Free</span>
+        </div>
+
+        <!-- Subscription Plans Grid -->
+        <div id="userPlansGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <!-- Support Ticket Form -->
+        <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 space-y-3">
+          <h3 class="font-bold text-sm">Need Help? Raise a Support Ticket</h3>
+          <input id="ticketSubject" type="text" placeholder="Subject" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs" />
+          <textarea id="ticketMessage" rows="2" placeholder="Describe your issue..." class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs"></textarea>
+          <button onclick="submitSupportTicket()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Send to Support</button>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 1G: SETTINGS, API KEY, CONTACTS & REMINDERS                    -->
+      <!-- =================================================================== -->
+      <section id="uview-settings" class="hidden max-w-4xl w-full mx-auto p-4 sm:p-6 space-y-4">
+        <h2 class="text-xl font-extrabold">Profile, AI Brain & Device Controls</h2>
+
+        <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 space-y-3">
+          <h3 class="font-bold text-sm text-indigo-400">AI Engine & Custom Instructions</h3>
+          <input id="setApiKey" type="password" placeholder="Google AI Studio API Key (AIzaSy...)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs" />
+          <textarea id="setCustomBrain" rows="3" placeholder="Custom instructions for AURA AI..." class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs"></textarea>
+          <button onclick="saveUserSettings()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Save Settings</button>
+        </div>
+
+        <!-- Contacts & Alarms (For JARVIS Voice Commands) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <h3 class="font-bold text-sm text-emerald-400">Voice Calling & WhatsApp Contacts</h3>
+            <div class="flex gap-1.5">
+              <input id="contactNameInp" placeholder="Name" class="w-1/2 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs" />
+              <input id="contactPhoneInp" placeholder="919876543210" class="w-1/2 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs" />
+              <button onclick="requireAuthAction(addContactItem)" class="px-3 rounded-xl bg-emerald-600 text-white font-bold text-xs">+</button>
+            </div>
+            <div id="settingsContactList" class="space-y-1 text-xs max-h-36 overflow-y-auto"></div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <h3 class="font-bold text-sm text-amber-400">Voice Alarms & Reminders</h3>
+            <div class="flex gap-1.5">
+              <input id="remTaskInp" placeholder="Task..." class="flex-1 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs" />
+              <input id="remTimeInp" type="time" class="px-2 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs" />
+              <button onclick="addReminderItem()" class="px-3 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">+</button>
+            </div>
+            <div id="settingsReminderList" class="space-y-1 text-xs max-h-36 overflow-y-auto"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- MOBILE BOTTOM NAVIGATION DOCK -->
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-30 h-16 bg-white/95 dark:bg-[#0d0e17]/95 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center text-center text-[10px] font-semibold">
+      <button onclick="switchUserView('chat')" class="flex flex-col items-center gap-0.5 text-indigo-500">
+        <i data-lucide="message-square" class="w-5 h-5"></i><span>Chat</span>
+      </button>
+      <button onclick="switchUserView('tools')" class="flex flex-col items-center gap-0.5 text-slate-400">
+        <i data-lucide="layout-grid" class="w-5 h-5"></i><span>Tools</span>
+      </button>
+      <button onclick="openVoiceOrbModal()" class="flex flex-col items-center justify-center -mt-5">
+        <div class="w-13 h-13 p-3.5 rounded-full aura-gradient text-white shadow-lg shadow-indigo-500/40">
+          <i data-lucide="mic" class="w-6 h-6"></i>
+        </div>
+      </button>
+      <button onclick="switchUserView('docs')" class="flex flex-col items-center gap-0.5 text-slate-400">
+        <i data-lucide="file-text" class="w-5 h-5"></i><span>Docs</span>
+      </button>
+      <button onclick="toggleSidebar(true)" class="flex flex-col items-center gap-0.5 text-slate-400">
+        <i data-lucide="history" class="w-5 h-5"></i><span>History</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- INTERFACE 2: COMPLETELY SEPARATE SUPER ADMIN SAAS DASHBOARD (15 SECTIONS) -->
+  <!-- ========================================================================= -->
+  <div id="adminPanelWrapper" class="hidden min-h-screen bg-slate-100 dark:bg-[#07080d] text-slate-900 dark:text-slate-100 flex">
+
+    <!-- Admin Left Sidebar (All 15 Sections) -->
+    <aside class="w-64 shrink-0 bg-white dark:bg-[#0c0d16] border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between p-3 overflow-y-auto h-screen sticky top-0">
+      <div class="space-y-3">
+        <div class="flex items-center justify-between px-2 py-1">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center font-bold"><i data-lucide="shield" class="w-4 h-4"></i></div>
+            <div>
+              <p class="font-extrabold text-xs tracking-wide">AURA SUPER ADMIN</p>
+              <p class="text-[10px] text-emerald-400">SaaS Control Center</p>
+            </div>
+          </div>
+        </div>
+
+        <nav id="adminMenuNav" class="space-y-0.5 text-xs font-medium">
+          <button onclick="switchAdminSection('dashboard')" data-asec="dashboard" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-indigo-600 text-white font-semibold"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> 1. Dashboard</button>
+          <button onclick="switchAdminSection('users')" data-asec="users" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="users" class="w-4 h-4"></i> 2. User Management</button>
+          <button onclick="switchAdminSection('staff')" data-asec="staff" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="user-check" class="w-4 h-4"></i> 3. Staff & Permissions</button>
+          <button onclick="switchAdminSection('providers')" data-asec="providers" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="cpu" class="w-4 h-4"></i> 4. AI Models & Providers</button>
+          <button onclick="switchAdminSection('api')" data-asec="api" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="key" class="w-4 h-4"></i> 5. API Configuration</button>
+          <button onclick="switchAdminSection('plans')" data-asec="plans" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="credit-card" class="w-4 h-4"></i> 6. Plans & Subscriptions</button>
+          <button onclick="switchAdminSection('credits')" data-asec="credits" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="coins" class="w-4 h-4"></i> 7. Credit Management</button>
+          <button onclick="switchAdminSection('payments')" data-asec="payments" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="receipt" class="w-4 h-4"></i> 8. Payments & Refunds</button>
+          <button onclick="switchAdminSection('analytics')" data-asec="analytics" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="bar-chart-3" class="w-4 h-4"></i> 9. Analytics & Reports</button>
+          <button onclick="switchAdminSection('tools_ctrl')" data-asec="tools_ctrl" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="sliders" class="w-4 h-4"></i> 10. AI Tools Management</button>
+          <button onclick="switchAdminSection('moderation')" data-asec="moderation" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="shield-check" class="w-4 h-4"></i> 11. Moderation & Safety</button>
+          <button onclick="switchAdminSection('support')" data-asec="support" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="life-buoy" class="w-4 h-4"></i> 12. Support Tickets</button>
+          <button onclick="switchAdminSection('notifications')" data-asec="notifications" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="bell-ring" class="w-4 h-4"></i> 13. Notifications</button>
+          <button onclick="switchAdminSection('audit')" data-asec="audit" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="scroll-text" class="w-4 h-4"></i> 14. Audit Logs</button>
+          <button onclick="switchAdminSection('sys_settings')" data-asec="sys_settings" class="a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="settings" class="w-4 h-4"></i> 15. System Settings</button>
+        </nav>
+      </div>
+
+      <button onclick="closeAdminPanel()" class="mt-4 w-full py-2.5 px-3 rounded-xl bg-indigo-600/15 text-indigo-400 hover:bg-indigo-600 hover:text-white text-xs font-bold flex items-center justify-center gap-2 transition">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to User App
+      </button>
+    </aside>
+
+    <!-- Admin Main Content Area -->
+    <main class="flex-1 p-5 overflow-y-auto space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div>
+          <h1 id="adminSectionTitle" class="text-xl font-extrabold">Super Admin Dashboard</h1>
+          <p class="text-xs text-slate-400">Real-time platform control, user governance, AI routing & analytics.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="refreshAllAdminData()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync Live DB
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Admin Section Container -->
+      <div id="adminDynamicContent" class="space-y-5"></div>
+    </main>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODALS: AUTH (EMAIL/GOOGLE/PHONE + DOB 18+), VOICE ORB, PERMISSIONS       -->
+  <!-- ========================================================================= -->
+
+  <!-- 1. AUTH MODAL (Email + Forgot Password, Google, Mobile OTP + Mandatory DOB) -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl aura-gradient text-white flex items-center justify-center"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+          <h3 class="font-extrabold text-base">Sign in to AURA AI</h3>
+        </div>
+        <button onclick="closeAuthModal()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Auth Method Tabs -->
+      <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs font-semibold">
+        <button onclick="switchAuthTab('email')" id="authTab-email" class="py-2 rounded-lg bg-indigo-600 text-white">Email</button>
+        <button onclick="switchAuthTab('phone')" id="authTab-phone" class="py-2 rounded-lg text-slate-400">Mobile OTP</button>
+        <button onclick="switchAuthTab('google')" id="authTab-google" class="py-2 rounded-lg text-slate-400">Google</button>
+      </div>
+
+      <!-- Mandatory Age / DOB Field for New Accounts & 18+ Safety -->
+      <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 space-y-1.5">
+        <label class="text-[11px] font-bold text-indigo-400 flex items-center justify-between">
+          <span>Date of Birth (Age Verification for 18+ Controls)</span>
+          <span id="calculatedAgeBadge" class="text-emerald-400"></span>
+        </label>
+        <input id="authDob" type="date" onchange="previewDobAge()"
+          class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-700 text-xs" />
+      </div>
+
+      <!-- Email Auth Form -->
+      <div id="authForm-email" class="space-y-2.5">
+        <input id="authEmailInp" type="email" placeholder="Email Address" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs border border-slate-700/60" />
+        <input id="authPassInp" type="password" placeholder="Password (min 6 characters)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs border border-slate-700/60" />
+        <div class="flex justify-end">
+          <button onclick="handleForgotPassword()" class="text-[11px] text-indigo-400 hover:underline">Forgot Password?</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="handleEmailAuth('login')" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Login</button>
+          <button onclick="handleEmailAuth('signup')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Create Account</button>
+        </div>
+      </div>
+
+      <!-- Mobile OTP Form -->
+      <div id="authForm-phone" class="hidden space-y-2.5">
+        <input id="authPhoneInp" type="tel" placeholder="+919876543210" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs border border-slate-700/60" />
+        <button onclick="sendMobileOtp()" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Send OTP</button>
+        <input id="authOtpInp" type="text" placeholder="Enter 6-digit OTP" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs border border-slate-700/60" />
+        <button onclick="verifyMobileOtp()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Verify OTP & Login</button>
+      </div>
+
+      <!-- Continue with Google -->
+      <div id="authForm-google" class="hidden space-y-3 text-center py-2">
+        <p class="text-xs text-slate-400">Sign in instantly with your Google Account.</p>
+        <button onclick="handleGoogleLogin()" class="w-full py-3 rounded-xl bg-white text-slate-900 font-bold text-xs flex items-center justify-center gap-2 border border-slate-300 shadow">
+          <i data-lucide="chrome" class="w-4 h-4 text-indigo-600"></i> Continue with Google
+        </button>
+      </div>
+
+      <p id="authStatusMsg" class="text-xs text-center text-amber-400 font-medium"></p>
+    </div>
+  </div>
+
+  <!-- 2. FULL-SCREEN LIVE SOUND-WAVE VOICE ORB MODAL -->
+  <div id="voiceOrbModal" class="fixed inset-0 z-50 hidden bg-[#07080f]/95 backdrop-blur-2xl flex-col items-center justify-between p-8 text-center">
+    <div class="w-full max-w-md flex items-center justify-between">
+      <span class="text-xs font-bold text-indigo-400 uppercase tracking-widest">AURA Live Voice</span>
+      <button onclick="closeVoiceOrbModal()" class="p-2 rounded-full bg-slate-800 text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+
+    <div class="space-y-6">
+      <div class="w-28 h-28 rounded-full orb-glow mx-auto flex items-center justify-center text-white">
+        <i data-lucide="mic" class="w-12 h-12"></i>
+      </div>
+      <!-- Animated Sound Wave Bars -->
+      <div class="flex items-center justify-center gap-1.5 h-16">
+        <div class="wave-bar w-1.5 bg-indigo-400 rounded-full"></div>
+        <div class="wave-bar w-1.5 bg-violet-400 rounded-full"></div>
+        <div class="wave-bar w-1.5 bg-pink-400 rounded-full"></div>
+        <div class="wave-bar w-1.5 bg-cyan-400 rounded-full"></div>
+        <div class="wave-bar w-1.5 bg-indigo-400 rounded-full"></div>
+      </div>
+      <p id="voiceLiveStatus" class="text-sm font-semibold text-white">Tap Mic below and speak in any language...</p>
+      <p id="voiceLiveTranscript" class="text-xs text-slate-400 max-w-sm mx-auto">Try: "Call Nilesh", "WhatsApp Nilesh Hello", "On Torch", "Open YouTube"</p>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <button onclick="closeVoiceOrbModal()" class="px-5 py-3 rounded-full bg-slate-800 text-xs font-semibold text-slate-300">Keyboard</button>
+      <button onclick="startSpeechRecognition()" class="p-5 rounded-full aura-gradient text-white shadow-xl shadow-indigo-500/40">
+        <i data-lucide="mic" class="w-7 h-7"></i>
+      </button>
+      <button onclick="openPermissionsModal()" class="px-5 py-3 rounded-full bg-slate-800 text-xs font-semibold text-emerald-400">Permissions</button>
+    </div>
+  </div>
+
+  <!-- 3. DEVICE & LOCK-SCREEN VOICE PERMISSIONS MODAL -->
+  <div id="permissionsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-base">Device & Voice Control Permissions</h3>
+        <button onclick="document.getElementById('permissionsModal').classList.add('hidden')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-400">Grant permissions for your own hands-free calling, WhatsApp, camera, gallery & voice commands. Your private data is never shared.</p>
+      <div class="space-y-2 text-xs">
+        <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-900 flex items-center justify-between">
+          <span><b>Microphone & Voice Wake</b></span>
+          <button onclick="requestBrowserPermission('mic')" class="px-3 py-1 rounded-lg bg-indigo-600 text-white font-semibold">Allow</button>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-900 flex items-center justify-between">
+          <span><b>Camera & Flashlight Torch</b></span>
+          <button onclick="requestBrowserPermission('camera')" class="px-3 py-1 rounded-lg bg-indigo-600 text-white font-semibold">Allow</button>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-900 flex items-center justify-between">
+          <span><b>Push Notifications</b></span>
+          <button onclick="requestBrowserPermission('notif')" class="px-3 py-1 rounded-lg bg-indigo-600 text-white font-semibold">Allow</button>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300">
+          <b>Lock-Screen Voice & Contacts Access:</b> Works directly inside the AURA AI Android App wrapper when Accessibility & Display-Over-Apps are enabled.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. NOTIFICATIONS DRAWER -->
+  <div id="notifDrawer" class="fixed top-16 right-4 z-50 hidden w-80 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 shadow-2xl p-4 space-y-3">
+    <div class="flex items-center justify-between">
+      <h4 class="font-bold text-xs uppercase tracking-wider text-indigo-400">Direct Notifications</h4>
+      <button onclick="toggleNotificationsDrawer()" class="text-slate-400"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div id="notifList" class="space-y-2 max-h-64 overflow-y-auto text-xs">
+      <p class="text-slate-400">No new alerts.</p>
+    </div>
+  </div>
 
   <script>
     // =========================================================================
-    // [SLOT 0: SUPABASE CLOUD DATABASE & AUTHENTICATION]
+    // [CORE CONFIG & STATE — PRESERVING SUPABASE, GEMINI & EXISTING FEATURES]
     // =========================================================================
     const SUPABASE_URL = 'https://cdjrwzlotuhyjkkpgvaj.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNkanJ3emxvdHVoeWpra3BndmFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxODMxMDIsImV4cCI6MjExMTc1OTEwMn0.TCD2Ox00BZcviNdyBMZ4jagdFQDYVzvto1kQyteoW1k';
+    const SUPER_ADMIN_EMAIL = 'vaibhavkawale269@gmail.com';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const LANG_NAMES = {
-      'mr-IN': 'Marathi (मराठी)', 'hi-IN': 'Hindi (हिंदी)', 'en-IN': 'English',
-      'auto': 'Auto-Detect (Match the exact language the user writes/speaks in — supports 100+ languages)',
-      'gu-IN': 'Gujarati (ગુજરાતી)', 'ta-IN': 'Tamil (தமிழ்)', 'te-IN': 'Telugu (తెలుగు)',
-      'kn-IN': 'Kannada (ಕನ್ನಡ)', 'bn-IN': 'Bengali (বাংলা)', 'pa-IN': 'Punjabi (ਪੰਜਾਬੀ)',
-      'ur-PK': 'Urdu (اردو)', 'ar-SA': 'Arabic (العربية)', 'es-ES': 'Spanish',
-      'fr-FR': 'French', 'de-DE': 'German', 'ja-JP': 'Japanese', 'ko-KR': 'Korean'
-    };
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    }
 
     const state = {
       user: null,
       profile: null,
-      aiName: localStorage.getItem('my_ai_name') || 'AURA AI',
-      brain: localStorage.getItem('my_ai_brain') || 'Tu Vaibhav cha personal JARVIS-style AI assistant aahes. Tu Marathi, Hindi, English ani 100+ bhasha madhe smart ani exact uttare detos.',
       apiKey: localStorage.getItem('my_ai_key') || localStorage.getItem('aura_k_gemini') || '',
-      lang: localStorage.getItem('my_ai_lang') || 'mr-IN',
+      customBrain: localStorage.getItem('my_ai_brain') || 'You are AURA AI, an intelligent, caring, human-like companion and all-in-one AI assistant.',
+      lang: localStorage.getItem('my_ai_lang') || 'auto',
+      selectedModel: 'gemini-3.5-flash-lite',
+      companionMode: 'Assistant',
       credits: Number(localStorage.getItem('my_ai_credits') || 100),
-      ytChannel: localStorage.getItem('my_yt_channel') || '',
+      isTempChat: false,
+      activeConvId: null,
+      activeFolder: 'All',
+      conversations: JSON.parse(localStorage.getItem('aura_local_convs') || '[]'),
+      currentMessages: [],
+      attachment: null, // { type, name, textContent, base64Image, mimeType }
+      flags: { deepSearch: false, think: false },
       contacts: JSON.parse(localStorage.getItem('my_ai_contacts') || '[{"name":"Nilesh","phone":"919876543210"}]'),
       reminders: JSON.parse(localStorage.getItem('my_ai_reminders') || '[]'),
-      activeConvId: null
+      sysSettings: { enforce_18_plus: true, maintenance_mode: false, guest_chat_enabled: true },
+      adminCache: { users: [], providers: [], plans: [], payments: [], tickets: [], logs: [] }
     };
 
-    let torchTrack = null, recognition = null, isListening = false;
+    let torchTrack = null;
 
+    // =========================================================================
+    // [INITIALIZATION & THEME / GREETING]
+    // =========================================================================
     async function initApp() {
+      lucide.createIcons();
+      updateGreeting();
       document.getElementById('langSelect').value = state.lang;
-      syncUIState();
+      document.getElementById('setApiKey').value = state.apiKey;
+      document.getElementById('setCustomBrain').value = state.customBrain;
+      document.getElementById('ytChannelInput').value = localStorage.getItem('my_yt_channel') || '';
+
+      await loadSystemSettings();
+      await loadUserPlans();
+      renderChatHistory();
+      renderContacts();
+      renderReminders();
       startAlarmWatcher();
 
       const { data: { session } } = await sb.auth.getSession();
-      if (session?.user) await onUserLoggedIn(session.user);
+      if (session?.user) await handleLoggedInSession(session.user);
+      else updateAuthUI();
 
       sb.auth.onAuthStateChange(async (_event, session) => {
-        if (session?.user) await onUserLoggedIn(session.user);
-        else onUserLoggedOut();
+        if (session?.user) await handleLoggedInSession(session.user);
+        else {
+          state.user = null;
+          state.profile = null;
+          updateAuthUI();
+        }
       });
     }
 
-    function openAuthModal() {
-      if (state.user) {
-        if (confirm('Account madhun Logout karayche ka?')) sb.auth.signOut();
-        return;
+    function updateGreeting() {
+      const hr = new Date().getHours();
+      const greet = hr < 12 ? 'Good Morning' : hr < 18 ? 'Good Afternoon' : 'Good Evening';
+      document.getElementById('greetingTimeText').innerText = `${greet} • AURA AI`;
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      lucide.createIcons();
+    }
+
+    function toggleSidebar(open) {
+      const sbEl = document.getElementById('appSidebar');
+      const bgEl = document.getElementById('sidebarBackdrop');
+      if (open) {
+        sbEl.classList.remove('-translate-x-full');
+        bgEl.classList.remove('hidden');
+      } else {
+        sbEl.classList.add('-translate-x-full');
+        bgEl.classList.add('hidden');
       }
+    }
+
+    // =========================================================================
+    // [AUTHENTICATION, DOB / 18+ AGE GATE & GUEST RESTRICTIONS]
+    // =========================================================================
+    function openAuthModal() {
       document.getElementById('authModal').classList.remove('hidden');
       document.getElementById('authModal').classList.add('flex');
+      lucide.createIcons();
     }
     function closeAuthModal() {
       document.getElementById('authModal').classList.add('hidden');
       document.getElementById('authModal').classList.remove('flex');
     }
 
-    async function handleAuth(type) {
-      const email = document.getElementById('authEmail').value.trim();
-      const password = document.getElementById('authPass').value.trim();
-      const msg = document.getElementById('authMsg');
-      if (!email || password.length < 6) { msg.innerText = 'Valid Email ani min 6 char password tak.'; return; }
-      msg.innerText = 'Processing...';
+    function switchAuthTab(tab) {
+      ['email', 'phone', 'google'].forEach(t => {
+        document.getElementById('authForm-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('authTab-' + t);
+        btn.className = t === tab ? 'py-2 rounded-lg bg-indigo-600 text-white' : 'py-2 rounded-lg text-slate-400';
+      });
+    }
 
-      const res = type === 'signup'
+    function calculateAgeFromDob(dobStr) {
+      if (!dobStr) return null;
+      const dob = new Date(dobStr);
+      const diff = Date.now() - dob.getTime();
+      return Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25));
+    }
+
+    function previewDobAge() {
+      const age = calculateAgeFromDob(document.getElementById('authDob').value);
+      const badge = document.getElementById('calculatedAgeBadge');
+      if (age !== null && age >= 0) {
+        badge.innerText = age >= 18 ? `Age: ${age} (18+ Verified)` : `Age: ${age} (Under-18 Safe Mode)`;
+      }
+    }
+
+    async function handleEmailAuth(mode) {
+      const email = document.getElementById('authEmailInp').value.trim();
+      const password = document.getElementById('authPassInp').value.trim();
+      const dob = document.getElementById('authDob').value;
+      const msg = document.getElementById('authStatusMsg');
+
+      if (!email || password.length < 6) {
+        msg.innerText = 'Please enter a valid email and 6+ character password.';
+        return;
+      }
+      if (mode === 'signup' && !dob) {
+        msg.innerText = 'Please select your Date of Birth for age verification.';
+        return;
+      }
+
+      msg.innerText = 'Authenticating...';
+      if (dob) localStorage.setItem('pending_dob', dob);
+
+      const res = mode === 'signup'
         ? await sb.auth.signUp({ email, password })
         : await sb.auth.signInWithPassword({ email, password });
 
@@ -391,461 +1086,1135 @@
       closeAuthModal();
     }
 
-    async function onUserLoggedIn(user) {
+    async function handleForgotPassword() {
+      const email = document.getElementById('authEmailInp').value.trim();
+      const msg = document.getElementById('authStatusMsg');
+      if (!email) { msg.innerText = 'Enter your email above first, then click Forgot Password.'; return; }
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+      msg.innerText = error ? error.message : 'Password reset link sent to your email!';
+    }
+
+    async function handleGoogleLogin() {
+      const dob = document.getElementById('authDob').value;
+      if (dob) localStorage.setItem('pending_dob', dob);
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+      if (error) document.getElementById('authStatusMsg').innerText = error.message;
+    }
+
+    async function sendMobileOtp() {
+      const phone = document.getElementById('authPhoneInp').value.trim();
+      const msg = document.getElementById('authStatusMsg');
+      if (!phone) { msg.innerText = 'Enter mobile number with country code (e.g. +91...)'; return; }
+      const { error } = await sb.auth.signInWithOtp({ phone });
+      msg.innerText = error ? error.message : 'OTP sent to your mobile!';
+    }
+
+    async function verifyMobileOtp() {
+      const phone = document.getElementById('authPhoneInp').value.trim();
+      const token = document.getElementById('authOtpInp').value.trim();
+      const dob = document.getElementById('authDob').value;
+      if (dob) localStorage.setItem('pending_dob', dob);
+      const { error } = await sb.auth.verifyOtp({ phone, token, type: 'sms' });
+      if (error) { document.getElementById('authStatusMsg').innerText = error.message; return; }
+      closeAuthModal();
+    }
+
+    async function handleLoggedInSession(user) {
       state.user = user;
-      const isSuperAdmin = user.email?.toLowerCase() === 'vaibhavkawale269@gmail.com';
+      const isSuperAdmin = user.email?.toLowerCase() === SUPER_ADMIN_EMAIL;
+      const pendingDob = localStorage.getItem('pending_dob') || null;
+      const calcAge = pendingDob ? calculateAgeFromDob(pendingDob) : null;
+      const deviceStr = `${navigator.platform} • ${navigator.userAgent.slice(0, 45)}`;
 
       let { data: prof } = await sb.from('profiles').select('*').eq('id', user.id).single();
       if (!prof) {
-        const initRole = isSuperAdmin ? 'super_admin' : 'free';
+        const ageVal = calcAge ?? 18;
         const { data: created } = await sb.from('profiles').insert({
-          id: user.id, email: user.email, role: initRole, preferred_language: state.lang,
-          ai_name: state.aiName, custom_brain: state.brain, credits_balance: 100
+          id: user.id,
+          email: user.email || user.phone,
+          role: isSuperAdmin ? 'super_admin' : 'free',
+          dob: pendingDob,
+          age: ageVal,
+          is_adult: ageVal >= 18,
+          credits_balance: 100,
+          last_login_at: new Date().toISOString(),
+          device_info: deviceStr
         }).select().single();
         prof = created;
-      } else if (isSuperAdmin && prof.role !== 'super_admin') {
-        await sb.from('profiles').update({ role: 'super_admin' }).eq('id', user.id);
-        prof.role = 'super_admin';
-      }
-
-      if (prof) {
-        state.profile = prof;
-        state.credits = prof.credits_balance;
-        state.lang = prof.preferred_language || state.lang;
-        state.aiName = prof.ai_name || state.aiName;
-        state.brain = prof.custom_brain || state.brain;
-        document.getElementById('langSelect').value = state.lang;
-      }
-
-      const { data: cData } = await sb.from('user_contacts').select('*').eq('user_id', user.id);
-      if (cData) state.contacts = cData;
-      const { data: rData } = await sb.from('user_reminders').select('*').eq('user_id', user.id);
-      if (rData) state.reminders = rData.map(r => ({ id: r.id, text: r.task, time: r.remind_time, done: r.done }));
-
-      if (isSuperAdmin || prof?.role === 'super_admin' || prof?.role === 'staff') {
-        document.getElementById('adminHeaderBtn').classList.remove('hidden');
-        loadAdminDashboard();
-      }
-      syncUIState();
-    }
-
-    function onUserLoggedOut() {
-      state.user = null;
-      state.profile = null;
-      document.getElementById('adminHeaderBtn').classList.add('hidden');
-      syncUIState();
-    }
-
-    function syncUIState() {
-      document.getElementById('headerTitle').innerText = state.aiName;
-      document.getElementById('cfgAiName').value = state.aiName;
-      document.getElementById('cfgBrain').value = state.brain;
-      document.getElementById('cfgApiKey').value = state.apiKey;
-      document.getElementById('ytChannelId').value = state.ytChannel;
-      document.getElementById('creditBadge').innerText = state.credits;
-
-      if (state.user) {
-        document.getElementById('authBtn').innerText = 'Logout';
-        document.getElementById('profileEmail').innerText = state.user.email;
-        document.getElementById('profileRole').innerText = `Role: ${(state.profile?.role || 'free').toUpperCase()} • Cloud Credits: ${state.credits}`;
-        document.getElementById('profileAuthAction').innerText = 'Logout';
       } else {
-        document.getElementById('authBtn').innerText = 'Login';
-        document.getElementById('profileEmail').innerText = 'Guest User (Local Mode)';
-        document.getElementById('profileRole').innerText = `Plan: Guest • Local Credits: ${state.credits}`;
-        document.getElementById('profileAuthAction').innerText = 'Login / Signup';
+        const updates = { last_login_at: new Date().toISOString(), device_info: deviceStr };
+        if (isSuperAdmin && prof.role !== 'super_admin') updates.role = 'super_admin';
+        if (pendingDob && !prof.dob) {
+          updates.dob = pendingDob;
+          updates.age = calcAge;
+          updates.is_adult = calcAge >= 18;
+        }
+        await sb.from('profiles').update(updates).eq('id', user.id);
+        prof = { ...prof, ...updates };
       }
-      renderContacts();
-      renderReminders();
+      localStorage.removeItem('pending_dob');
+      state.profile = prof;
+      state.credits = prof?.credits_balance ?? 100;
+
+      // Enforce Block Status
+      if (prof?.is_blocked && !isSuperAdmin) {
+        document.getElementById('lockOverlayTitle').innerText = 'Account Blocked';
+        document.getElementById('lockOverlayDesc').innerText = 'Your account has been blocked by Super Admin due to policy violation.';
+        document.getElementById('lockScreenOverlay').classList.remove('hidden');
+        return;
+      }
+
+      // Sync Contacts, Cloud Conversations & Notifications
+      const { data: cData } = await sb.from('user_contacts').select('*').eq('user_id', user.id);
+      if (cData) { state.contacts = cData; renderContacts(); }
+
+      const { data: convData } = await sb.from('conversations').select('*').eq('user_id', user.id).order('created_at', { ascending: false });
+      if (convData) { state.conversations = convData; renderChatHistory(); }
+
+      await loadNotifications();
+      await logAuditEvent(user.email || user.phone, 'User Login', deviceStr);
+      updateAuthUI();
     }
 
-    async function deductCredit(reason) {
-      if (state.credits <= 0) return false;
-      state.credits -= 1;
-      localStorage.setItem('my_ai_credits', state.credits);
-      document.getElementById('creditBadge').innerText = state.credits;
+    function updateAuthUI() {
+      const isSuper = state.user && (state.user.email?.toLowerCase() === SUPER_ADMIN_EMAIL || state.profile?.role === 'super_admin' || state.profile?.role === 'staff');
+      document.getElementById('switchToAdminBtn').classList.toggle('hidden', !isSuper);
+      document.getElementById('switchToAdminBtn').classList.toggle('flex', !!isSuper);
+
+      document.getElementById('guestBanner').classList.toggle('hidden', !!state.user);
+      document.getElementById('headerCredits').innerText = state.credits;
+      document.getElementById('walletCreditsBig').innerText = state.credits;
+      document.getElementById('walletPlanBadge').innerText = `Current Plan: ${state.profile?.plan_tier || 'Free'}`;
+
       if (state.user) {
-        await sb.from('profiles').update({ credits_balance: state.credits }).eq('id', state.user.id);
-        await sb.from('credit_ledger').insert({ user_id: state.user.id, amount: -1, reason });
+        const label = state.user.email || state.user.phone || 'Member';
+        document.getElementById('topLoginBtn').innerText = 'Logout';
+        document.getElementById('topLoginBtn').onclick = logoutUser;
+        document.getElementById('sidebarUserName').innerText = label;
+        const ageTag = state.profile?.is_adult ? '18+ Verified' : 'Safe Mode (<18)';
+        document.getElementById('sidebarUserSub').innerText = `${state.profile?.plan_tier || 'Free'} • ${ageTag}`;
+        document.getElementById('sidebarAvatar').innerText = label[0].toUpperCase();
+      } else {
+        document.getElementById('topLoginBtn').innerText = 'Login';
+        document.getElementById('topLoginBtn').onclick = openAuthModal;
+        document.getElementById('sidebarUserName').innerText = 'Guest Mode';
+        document.getElementById('sidebarUserSub').innerText = 'Text Chat Only • Click to Login';
+        document.getElementById('sidebarAvatar').innerText = 'G';
       }
-      return true;
     }
 
-    async function saveMessageToCloud(sender, content) {
-      if (!state.user) return;
-      if (!state.activeConvId) {
-        const { data } = await sb.from('conversations').insert({ user_id: state.user.id, title: content.slice(0, 40) }).select().single();
-        if (data) state.activeConvId = data.id;
+    async function logoutUser() {
+      await sb.auth.signOut();
+      document.getElementById('lockScreenOverlay').classList.add('hidden');
+      closeAdminPanel();
+      updateAuthUI();
+    }
+
+    function handleUserCardClick() {
+      if (!state.user) openAuthModal();
+      else switchUserView('settings');
+    }
+
+    // Guest Mode Gate: Direct chat works without login; Photo/Camera/Files/Contacts/Studio require login
+    function requireAuthAction(callback) {
+      if (!state.user) {
+        alert('Guest Mode allows unlimited basic text chat only. Please Login or Create an Account to unlock Photos, Camera, Files, Contacts & Media Studio!');
+        openAuthModal();
+        return;
       }
-      if (state.activeConvId) {
-        await sb.from('messages').insert({ conversation_id: state.activeConvId, user_id: state.user.id, sender, content });
-      }
+      callback();
     }
 
     // =========================================================================
-    // [SLOT 1: 100+ LANGUAGE ENGINE & OWN AI BRAIN]
+    // [COMPANION MODES (18+ GATED) & UNLIMITED MULTILINGUAL CHAT ENGINE]
     // =========================================================================
-    async function changeLanguage(langCode) {
-      state.lang = langCode;
-      localStorage.setItem('my_ai_lang', langCode);
-      if (state.user) {
-        await sb.from('profiles').update({ preferred_language: langCode }).eq('id', state.user.id);
+    function changeCompanionMode(mode) {
+      if (mode === 'GF') {
+        if (!state.user) {
+          alert('GF Mode requires Login and 18+ Age Verification.');
+          document.getElementById('companionSelector').value = state.companionMode;
+          openAuthModal();
+          return;
+        }
+        if (state.sysSettings.enforce_18_plus && !state.profile?.is_adult) {
+          alert('18+ Restriction Active: GF Mode is locked for users under 18 years old.');
+          document.getElementById('companionSelector').value = state.companionMode;
+          return;
+        }
       }
+      state.companionMode = mode;
+      document.getElementById('companionSelector').value = mode;
     }
 
-    function switchTab(t) {
-      ['home', 'studio', 'yt', 'brain', 'admin'].forEach(id => {
-        const el = document.getElementById('tab-' + id);
-        if (el) el.classList.add('hidden');
-        const nav = document.getElementById('nav-' + id);
-        if (nav) { nav.classList.remove('nav-active'); nav.classList.add('text-slate-400'); }
+    function changeLanguage(val) {
+      state.lang = val;
+      localStorage.setItem('my_ai_lang', val);
+    }
+
+    function toggleTempChat() {
+      state.isTempChat = !state.isTempChat;
+      document.getElementById('tempChatBanner').classList.toggle('hidden', !state.isTempChat);
+      startNewChat(state.isTempChat);
+    }
+
+    function togglePromptFlag(flag) {
+      state.flags[flag] = !state.flags[flag];
+      const el = document.getElementById(flag === 'deepSearch' ? 'deepSearchPill' : 'thinkPill');
+      el.classList.toggle('border-indigo-500', state.flags[flag]);
+      el.classList.toggle('text-indigo-400', state.flags[flag]);
+      el.classList.toggle('bg-indigo-500/10', state.flags[flag]);
+    }
+
+    function switchUserView(view) {
+      ['chat', 'tools', 'docs', 'media', 'agents', 'wallet', 'settings'].forEach(v => {
+        document.getElementById('uview-' + v).classList.toggle('hidden', v !== view);
       });
-      document.getElementById('tab-' + t).classList.remove('hidden');
-      const activeNav = document.getElementById('nav-' + t);
-      if (activeNav) { activeNav.classList.add('nav-active'); activeNav.classList.remove('text-slate-400'); }
+      document.querySelectorAll('.u-nav-btn').forEach(btn => {
+        const active = btn.dataset.uview === view;
+        btn.className = active
+          ? 'u-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-semibold'
+          : 'u-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60';
+      });
+      toggleSidebar(false);
+      lucide.createIcons();
     }
 
-    async function saveBrain() {
-      state.aiName = document.getElementById('cfgAiName').value.trim() || 'AURA AI';
-      state.brain = document.getElementById('cfgBrain').value.trim();
-      state.apiKey = document.getElementById('cfgApiKey').value.trim();
-      localStorage.setItem('my_ai_name', state.aiName);
-      localStorage.setItem('my_ai_brain', state.brain);
-      localStorage.setItem('my_ai_key', state.apiKey);
+    function quickPrompt(text) {
+      document.getElementById('chatInput').value = text;
+      document.getElementById('chatInput').focus();
+    }
 
-      if (state.user) {
-        await sb.from('profiles').update({
-          ai_name: state.aiName, custom_brain: state.brain, preferred_language: state.lang
-        }).eq('id', state.user.id);
+    // =========================================================================
+    // [FILE, PHOTO & LIVE CAMERA ATTACHMENTS IN CHAT]
+    // =========================================================================
+    async function handleFileSelected(event, kind) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      document.getElementById('attachmentPreviewBar').classList.remove('hidden');
+      document.getElementById('attachmentFileName').innerText = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+
+      if (kind === 'image' || kind === 'camera') {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64 = reader.result.split(',')[1];
+          state.attachment = { type: 'image', name: file.name, base64Image: base64, mimeType: file.type || 'image/jpeg' };
+        };
+        reader.readAsDataURL(file);
+      } else {
+        const extracted = await extractTextFromFile(file);
+        state.attachment = { type: 'document', name: file.name, textContent: extracted };
       }
-      syncUIState();
-      alert('Settings saved!');
-      switchTab('home');
     }
 
-    async function askMyAI(userPrompt, creditReason = 'AI Chat') {
+    function clearAttachment() {
+      state.attachment = null;
+      document.getElementById('attachmentPreviewBar').classList.add('hidden');
+      document.getElementById('galleryInput').value = '';
+      document.getElementById('cameraInput').value = '';
+      document.getElementById('docFileInput').value = '';
+    }
+
+    async function extractTextFromFile(file) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      try {
+        if (ext === 'pdf' && window.pdfjsLib) {
+          const buf = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          let fullText = '';
+          for (let i = 1; i <= Math.min(pdf.numPages, 15); i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            fullText += content.items.map(it => it.str).join(' ') + '\n';
+          }
+          return fullText.trim();
+        }
+        if (ext === 'docx' && window.mammoth) {
+          const buf = await file.arrayBuffer();
+          const res = await mammoth.extractRawText({ arrayBuffer: buf });
+          return res.value.trim();
+        }
+        if ((ext === 'xlsx' || ext === 'xls' || ext === 'csv') && window.XLSX) {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const firstSheet = wb.Sheets[wb.SheetNames[0]];
+          return XLSX.utils.sheet_to_csv(firstSheet);
+        }
+        return await file.text();
+      } catch (err) {
+        return `[Attached file: ${file.name}]`;
+      }
+    }
+
+    // =========================================================================
+    // [SEND CHAT MESSAGE + VOICE COMMAND INTERCEPTOR + GEMINI API]
+    // =========================================================================
+    async function sendChatMessage(overrideText = null) {
+      const inputEl = document.getElementById('chatInput');
+      const rawText = (overrideText !== null ? overrideText : inputEl.value).trim();
+      if (!rawText && !state.attachment) return;
+
+      inputEl.value = '';
+      document.getElementById('chatWelcomeHero').classList.add('hidden');
+      const box = document.getElementById('chatMessagesBox');
+      box.classList.remove('hidden');
+
+      const attSnapshot = state.attachment;
+      clearAttachment();
+
+      const displayPrompt = attSnapshot ? `📎 [${attSnapshot.name}]\n${rawText || 'Analyze this file.'}` : rawText;
+      appendChatBubble('user', displayPrompt);
+
+      // Check JARVIS Mobile Voice Commands first
+      if (await handleDeviceVoiceCommand(rawText)) return;
+
+      const loadingId = appendChatBubble('ai', 'Thinking...', true);
+      const reply = await callAuraBrain(rawText || 'Analyze attached content', attSnapshot);
+      updateChatBubble(loadingId, reply);
+
+      if (!state.isTempChat && state.user) {
+        await saveChatTurnToCloud(displayPrompt, reply);
+      }
+    }
+
+    async function callAuraBrain(prompt, attachment = null) {
       if (!state.apiKey) {
-        return "⚠️ Khali 'Profile & Brain' tab madhe jaun tuzhi Engine Key ekda save kar!";
-      }
-      if (!(await deductCredit(creditReason))) {
-        return "⚠️ Tujhe credits sampale aahet. Super Admin kadun credits add karun ghe.";
+        return '⚠️ Please add your Google AI Studio API Key in Settings (bottom-left) to activate live AI responses.';
       }
 
-      const targetLang = LANG_NAMES[state.lang] || 'Marathi, Hindi, or English';
-      const systemContext = `You are ${state.aiName}, Vaibhav's custom all-in-one multilingual personal AI & Creator Super App.
-CRITICAL LANGUAGE RULE: Reply strictly in ${targetLang}. You fluently understand and write 100+ languages including Marathi, Hindi, English, Gujarati, Tamil, Telugu, Kannada, Bengali, Punjabi, Urdu, Arabic, Spanish, French, German, Japanese, and Korean.
+      // Enforce 18+ Safety Filter
+      if (state.sysSettings.enforce_18_plus && !state.profile?.is_adult) {
+        const lower = prompt.toLowerCase();
+        if (lower.includes('18+') || lower.includes('nsfw') || lower.includes('adult romance')) {
+          return '🛡️ 18+ Safety Restriction: Mature content is disabled for your account age.';
+        }
+      }
 
-Your built-in app powers (mention these if asked what you can do):
-1) JARVIS Voice & Phone Control: Calling contacts, WhatsApp & SMS messages, mobile Torch ON/OFF, YouTube search, Instagram/Facebook launch, and voice Alarms & Work Reminders.
-2) 3D Creator Studio: Long stories & kids rhymes in any language, Audio voiceovers, live 3D Pixar-style images, 3D animation scene prompts, and YouTube/Instagram/Facebook upload kits.
-3) YouTube Channel Monitor: Live channel stats & daily auto-story generator.
-4) General Intelligence: Coding, study, business, translation, and research in 100+ languages.
+      const personaMap = {
+        'Assistant': 'Helpful, intelligent, clear, and polite AI assistant.',
+        'Friend': 'Warm, casual, supportive close friend who talks naturally like a real human.',
+        'Best Friend': 'Super friendly, caring, humorous best friend who gives honest advice and motivates the user.',
+        'GF': 'Affectionate, caring, supportive girlfriend persona (respectful, romantic PG-13 companionship).'
+      };
 
-Custom Instructions: ${state.brain}
+      const langRule = state.lang === 'auto'
+        ? 'Automatically detect the exact language/script the user wrote in (Marathi, Hinglish, Hindi, English, or any of 100+ world languages) and reply naturally in that exact same language.'
+        : `Reply strictly in language code: ${state.lang}.`;
 
-User Message: ${userPrompt}`;
+      const systemInstruction = `You are AURA AI ("ONE APP = ALL AI CAPABILITIES").
+Persona: ${personaMap[state.companionMode] || personaMap['Assistant']}
+Language Rule: ${langRule}
+${state.flags.deepSearch ? 'Mode: DeepSearch — provide thorough, structured, well-researched facts.' : ''}
+${state.flags.think ? 'Mode: Deep Think — reason step-by-step before giving the final answer.' : ''}
+Custom Instructions: ${state.customBrain}`;
+
+      let fullPrompt = `${systemInstruction}\n\nUser: ${prompt}`;
+      const parts = [];
+
+      if (attachment?.type === 'document' && attachment.textContent) {
+        fullPrompt += `\n\n--- ATTACHED DOCUMENT (${attachment.name}) ---\n${attachment.textContent.slice(0, 18000)}`;
+      }
+      parts.push({ text: fullPrompt });
+
+      if (attachment?.type === 'image' && attachment.base64Image) {
+        parts.push({ inline_data: { mime_type: attachment.mimeType, data: attachment.base64Image } });
+      }
 
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${state.apiKey}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: systemContext }] }] })
+          body: JSON.stringify({ contents: [{ parts }] })
         });
         const data = await res.json();
-        if (data.error) return `Error: ${data.error.message}`;
-        return data.candidates?.[0]?.content?.parts?.[0]?.text || 'Kahi uttar milale nahi.';
+        if (data.error) return `API Notice: ${data.error.message}`;
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response generated.';
       } catch (e) {
-        return 'Internet connection check kar.';
+        return 'Network error. Please check your internet connection.';
       }
+    }
+
+    function appendChatBubble(role, text, isLoading = false) {
+      const box = document.getElementById('chatMessagesBox');
+      const id = 'msg_' + Date.now() + Math.random().toString(36).slice(2, 6);
+      const isUser = role === 'user';
+      const div = document.createElement('div');
+      div.id = id;
+      div.className = isUser ? 'flex justify-end' : 'flex justify-start';
+      div.innerHTML = isUser
+        ? `<div class="max-w-[82%] rounded-2xl rounded-br-sm px-4 py-3 bg-indigo-600 text-white text-xs sm:text-sm whitespace-pre-line shadow">${escapeHtml(text)}</div>`
+        : `<div class="max-w-[90%] rounded-2xl rounded-bl-sm px-4 py-3 bg-white dark:bg-[#131524] border border-slate-200 dark:border-slate-800 text-xs sm:text-sm space-y-2 shadow">
+            <div class="flex items-center justify-between gap-4 text-[10px] font-bold text-indigo-400">
+              <span>AURA AI • ${state.companionMode}</span>
+              <div class="flex items-center gap-2">
+                <button onclick="speakText(document.getElementById('${id}_body').innerText)" class="hover:text-white"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></button>
+                <button onclick="copyRawText(document.getElementById('${id}_body').innerText)" class="hover:text-white"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+            <div id="${id}_body" class="whitespace-pre-line leading-relaxed ${isLoading ? 'animate-pulse text-slate-400' : ''}">${escapeHtml(text)}</div>
+          </div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      lucide.createIcons();
+      return id;
+    }
+
+    function updateChatBubble(id, newText) {
+      const body = document.getElementById(id + '_body');
+      if (body) {
+        body.classList.remove('animate-pulse', 'text-slate-400');
+        body.innerText = newText;
+      }
+      const box = document.getElementById('chatMessagesBox');
+      box.scrollTop = box.scrollHeight;
     }
 
     // =========================================================================
-    // [SLOT 2: MULTILINGUAL VOICE & JARVIS PHONE COMMANDS]
+    // [CHAT HISTORY, PIN CHAT, FOLDERS & CLOUD SYNC]
     // =========================================================================
-    function toggleVoice() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return addMessage(state.aiName, 'Voice feature sathi Chrome browser vapar.');
-      if (isListening && recognition) { recognition.stop(); return; }
-      recognition = new SR();
-      recognition.lang = state.lang === 'auto' ? 'mr-IN' : state.lang;
-      recognition.onstart = () => { isListening = true; document.getElementById('micBtn').classList.add('listening'); };
-      recognition.onresult = (e) => { handleCommand(e.results[0][0].transcript); };
-      recognition.onend = () => { isListening = false; document.getElementById('micBtn').classList.remove('listening'); };
-      recognition.start();
+    function startNewChat(isTemp = false) {
+      state.isTempChat = isTemp;
+      state.activeConvId = null;
+      state.currentMessages = [];
+      document.getElementById('chatMessagesBox').innerHTML = '';
+      document.getElementById('chatMessagesBox').classList.add('hidden');
+      document.getElementById('chatWelcomeHero').classList.remove('hidden');
+      switchUserView('chat');
     }
 
-    function sendText() {
-      const inp = document.getElementById('userInput');
-      const val = inp.value.trim();
-      if (!val) return;
-      inp.value = '';
-      handleCommand(val);
+    async function saveChatTurnToCloud(userMsg, aiMsg) {
+      if (!state.user) return;
+      if (!state.activeConvId) {
+        const { data } = await sb.from('conversations').insert({
+          user_id: state.user.id,
+          title: userMsg.slice(0, 42),
+          folder_name: state.activeFolder === 'All' ? 'General' : state.activeFolder,
+          model_used: state.selectedModel
+        }).select().single();
+        if (data) {
+          state.activeConvId = data.id;
+          state.conversations.unshift(data);
+          renderChatHistory();
+        }
+      }
+      if (state.activeConvId) {
+        await sb.from('messages').insert([
+          { conversation_id: state.activeConvId, user_id: state.user.id, sender: 'USER', content: userMsg },
+          { conversation_id: state.activeConvId, user_id: state.user.id, sender: 'AI', content: aiMsg }
+        ]);
+      }
     }
 
-    async function handleCommand(raw) {
-      addMessage('YOU', raw);
-      saveMessageToCloud('USER', raw);
-      const cmd = raw.toLowerCase().trim();
-
-      if (cmd.includes('torch') || cmd.includes('flashlight')) {
-        await setTorch(cmd.includes('on') || cmd.includes('chalu'));
-        return;
-      }
-      if (cmd.startsWith('call ')) {
-        const c = findContact(cmd.slice(5));
-        if (c) { addMessage(state.aiName, `Calling ${c.name}...`); window.location.href = `tel:${c.phone}`; }
-        else addMessage(state.aiName, 'Contact sapadla nahi. Profile & Brain tab madhe add kar.');
-        return;
-      }
-      if (cmd.startsWith('whatsapp ')) {
-        const parts = raw.slice(9).trim().split(' ');
-        const c = findContact(parts[0]);
-        const msg = parts.slice(1).join(' ') || 'Hello!';
-        if (c) { addMessage(state.aiName, `Opening WhatsApp for ${c.name}...`); window.open(`https://wa.me/${c.phone.replace(/\D/g,'')}?text=${encodeURIComponent(msg)}`, '_blank'); }
-        else addMessage(state.aiName, 'Contact sapadla nahi.');
-        return;
-      }
-      if (cmd.startsWith('text ') || cmd.startsWith('sms ')) {
-        const parts = raw.replace(/^(text|sms)\s+/i, '').split(' ');
-        const c = findContact(parts[0]);
-        const msg = parts.slice(1).join(' ') || '';
-        if (c) { addMessage(state.aiName, `Opening SMS for ${c.name}...`); window.location.href = `sms:${c.phone}?body=${encodeURIComponent(msg)}`; }
-        else addMessage(state.aiName, 'Contact sapadla nahi.');
-        return;
-      }
-      if (cmd.includes('youtube') || cmd.includes('yt')) {
-        const q = cmd.replace(/open\s+(youtube|yt)/g, '').replace(/(and\s+)?search/g, '').trim();
-        addMessage(state.aiName, q ? `Searching YouTube: "${q}"...` : 'Opening YouTube...');
-        window.open(q ? `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}` : 'https://www.youtube.com', '_blank');
-        return;
-      }
-      if (cmd.includes('instagram') || cmd.includes('insta')) { addMessage(state.aiName, 'Opening Instagram...'); window.open('https://www.instagram.com', '_blank'); return; }
-      if (cmd.includes('facebook') || cmd.includes('fb')) { addMessage(state.aiName, 'Opening Facebook...'); window.open('https://www.facebook.com', '_blank'); return; }
-      if (cmd.includes('remind') || cmd.includes('alarm')) {
-        const m = cmd.match(/(\d{1,2}:\d{2})/);
-        const t = m ? m[1].padStart(5, '0') : getNextMinute();
-        const task = raw.replace(/remind me to|set alarm for|at \d{1,2}:\d{2}/gi, '').trim() || 'Work Reminder';
-        await createReminderItem(task, t);
-        addMessage(state.aiName, `Reminder set: "${task}" at ${t}`);
-        return;
-      }
-
-      const reply = await askMyAI(raw, 'Chat Message');
-      addMessage(state.aiName, reply);
-      saveMessageToCloud('AI', reply);
+    async function togglePinConversation(convId, currentPin, e) {
+      e.stopPropagation();
+      const idx = state.conversations.findIndex(c => c.id === convId);
+      if (idx > -1) state.conversations[idx].is_pinned = !currentPin;
+      renderChatHistory();
+      if (state.user) await sb.from('conversations').update({ is_pinned: !currentPin }).eq('id', convId);
     }
 
-    async function setTorch(on) {
-      try {
-        if (!on && torchTrack) { await torchTrack.applyConstraints({ advanced: [{ torch: false }] }); torchTrack.stop(); torchTrack = null; addMessage(state.aiName, 'Torch band keli.'); return; }
-        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        torchTrack = s.getVideoTracks()[0];
-        await torchTrack.applyConstraints({ advanced: [{ torch: on }] });
-        addMessage(state.aiName, on ? 'Torch chalu keli.' : 'Torch band keli.');
-      } catch (e) { addMessage(state.aiName, 'Torch permission nahiye.'); }
+    function filterByFolder(folder) {
+      state.activeFolder = folder;
+      renderChatHistory();
     }
 
-    // =========================================================================
-    // [SLOT 3: 3D STORY, AUDIO, GRAPHICS & UPLOAD STUDIO]
-    // =========================================================================
-    function create3DImage() {
-      const idea = document.getElementById('studioIdea').value.trim();
-      if (!idea) return alert('Pahile idea liha!');
-      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent('3D Pixar realistic cute animation, ' + idea)}?width=1024&height=1024&nologo=true&seed=${Date.now()}`;
-      document.getElementById('aiImage').src = url;
-      document.getElementById('imgDownload').href = url;
-      document.getElementById('imgCard').classList.remove('hidden');
+    function createNewFolderPrompt() {
+      const name = prompt('Enter Folder / Project Name:');
+      if (!name) return;
+      const pills = document.getElementById('folderPills');
+      const btn = document.createElement('button');
+      btn.className = 'px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px]';
+      btn.innerText = name;
+      btn.onclick = () => filterByFolder(name);
+      pills.appendChild(btn);
+      filterByFolder(name);
     }
 
-    async function createFullVideoPackage() {
-      const idea = document.getElementById('studioIdea').value.trim();
-      if (!idea) return alert('Pahile story chi idea liha!');
-      const btn = document.getElementById('btnGenAll');
-      btn.disabled = true; btn.innerText = 'Banvat aahe...';
-      const prompt = `User Short Idea: "${idea}"
-Complete 3D Video & Social Upload Package tayyar kar:
-1) LONG RHYME / STORY SCRIPT
-2) AUDIO & MUSIC DIRECTION
-3) 3D ANIMATED REALISTIC VIDEO SCENES (4 Pixar-style scenes)
-4) THUMBNAIL & GRAPHICS IDEA
-5) YOUTUBE, INSTAGRAM & FACEBOOK UPLOAD KIT (Viral Title, Description, Hashtags, Upload Steps)`;
-      const res = await askMyAI(prompt, '3D Studio Package');
-      document.getElementById('studioOutput').innerText = res;
-      document.getElementById('studioResultCard').classList.remove('hidden');
-      btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-clapperboard mr-1"></i> Full 3D Story + YT/Insta Kit';
+    function renderChatHistory() {
+      const q = document.getElementById('sidebarSearch').value.toLowerCase();
+      const filtered = state.conversations.filter(c => {
+        const matchText = (c.title || '').toLowerCase().includes(q);
+        const matchFolder = state.activeFolder === 'All' || c.folder_name === state.activeFolder;
+        return matchText && matchFolder;
+      });
+
+      const pinned = filtered.filter(c => c.is_pinned);
+      const recent = filtered.filter(c => !c.is_pinned);
+
+      document.getElementById('pinnedChatsSection').classList.toggle('hidden', pinned.length === 0);
+      document.getElementById('pinnedChatList').innerHTML = pinned.map(c => renderHistoryRow(c)).join('');
+      document.getElementById('recentChatList').innerHTML = recent.map(c => renderHistoryRow(c)).join('') || '<p class="px-2 text-[11px] text-slate-500">No saved chats yet.</p>';
+      lucide.createIcons();
+    }
+
+    function renderHistoryRow(c) {
+      return `<div onclick="openSavedConversation('${c.id}')" class="group cursor-pointer flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/70 text-xs">
+        <span class="truncate pr-2">${escapeHtml(c.title || 'New Chat')}</span>
+        <button onclick="togglePinConversation('${c.id}', ${!!c.is_pinned}, event)" class="opacity-60 hover:opacity-100 text-amber-400">
+          <i data-lucide="pin" class="w-3 h-3"></i>
+        </button>
+      </div>`;
+    }
+
+    async function openSavedConversation(convId) {
+      if (!state.user) return;
+      state.activeConvId = convId;
+      state.isTempChat = false;
+      const { data } = await sb.from('messages').select('*').eq('conversation_id', convId).order('created_at', { ascending: true });
+      document.getElementById('chatWelcomeHero').classList.add('hidden');
+      const box = document.getElementById('chatMessagesBox');
+      box.innerHTML = '';
+      box.classList.remove('hidden');
+      (data || []).forEach(m => appendChatBubble(m.sender === 'USER' ? 'user' : 'ai', m.content));
+      switchUserView('chat');
     }
 
     // =========================================================================
-    // [SLOT 4: YOUTUBE CHANNEL MONITOR & DAILY AUTO-STORY]
+    // [PDF, WORD (.DOCX) & EXCEL (.XLSX) CREATE & EDIT ENGINE]
     // =========================================================================
-    async function saveAndFetchYT() {
-      const ch = document.getElementById('ytChannelId').value.trim();
-      if (!ch) return alert('YouTube Channel ID tak (e.g. UC...)');
-      state.ytChannel = ch;
+    async function loadDocumentIntoEditor(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      document.getElementById('docTitleInput').value = file.name.replace(/\.[^/.]+$/, '');
+      document.getElementById('docEditorArea').value = 'Extracting document content...';
+      const text = await extractTextFromFile(file);
+      document.getElementById('docEditorArea').value = text;
+    }
+
+    async function aiEditDocument() {
+      const content = document.getElementById('docEditorArea').value.trim();
+      const instr = document.getElementById('docAiInstruction').value.trim();
+      if (!instr && !content) return alert('Enter content or instructions first.');
+      const btn = document.getElementById('docAiRunBtn');
+      btn.disabled = true; btn.innerText = 'Editing...';
+
+      const prompt = `You are an expert Microsoft Office & Document Editor.
+Instruction: ${instr || 'Improve formatting, grammar, and clarity.'}
+Document Content:
+${content}
+Return ONLY the updated clean document text ready for export.`;
+      const res = await callAuraBrain(prompt);
+      document.getElementById('docEditorArea').value = res;
+      btn.disabled = false; btn.innerText = 'AI Edit / Generate';
+    }
+
+    async function generateOfficeTemplate(templatePrompt) {
+      document.getElementById('docAiInstruction').value = templatePrompt;
+      await aiEditDocument();
+    }
+
+    async function exportDocument(format) {
+      const title = document.getElementById('docTitleInput').value.trim() || 'AURA_Document';
+      const text = document.getElementById('docEditorArea').value.trim();
+      if (!text) return alert('Document editor is empty!');
+
+      if (format === 'pdf' && window.jspdf) {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        const lines = doc.splitTextToSize(text, 180);
+        doc.text(lines, 15, 20);
+        doc.save(`${title}.pdf`);
+      } else if (format === 'docx' && window.docx) {
+        const { Document, Packer, Paragraph, TextRun } = window.docx;
+        const paragraphs = text.split('\n').map(line => new Paragraph({ children: [new TextRun(line)] }));
+        const doc = new Document({ sections: [{ children: paragraphs }] });
+        const blob = await Packer.toBlob(doc);
+        triggerBlobDownload(blob, `${title}.docx`);
+      } else if (format === 'xlsx' && window.XLSX) {
+        const rows = text.split('\n').map(r => r.split(/,|\t|\|/));
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+        XLSX.writeFile(wb, `${title}.xlsx`);
+      }
+    }
+
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // [IMAGE GENERATOR, LIVE CANVAS PHOTO EDITOR & VIDEO STORY STUDIO]
+    // =========================================================================
+    let loadedCanvasImg = null;
+
+    function generateStudioImage() {
+      const prompt = document.getElementById('imgPromptInput').value.trim();
+      if (!prompt) return alert('Enter an image description!');
+      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent('3D realistic cinematic high quality, ' + prompt)}?width=1024&height=1024&nologo=true&seed=${Date.now()}`;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        loadedCanvasImg = img;
+        applyCanvasFilters();
+      };
+      img.src = url;
+    }
+
+    function loadLocalPhotoToCanvas(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        loadedCanvasImg = img;
+        applyCanvasFilters();
+      };
+      img.src = URL.createObjectURL(file);
+    }
+
+    function applyCanvasFilters() {
+      if (!loadedCanvasImg) return;
+      const canvas = document.getElementById('photoEditorCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = loadedCanvasImg.width;
+      canvas.height = loadedCanvasImg.height;
+      const b = document.getElementById('edBright').value;
+      const c = document.getElementById('edContrast').value;
+      const s = document.getElementById('edSaturate').value;
+      ctx.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%)`;
+      ctx.drawImage(loadedCanvasImg, 0, 0);
+    }
+
+    function downloadEditedJpg() {
+      const canvas = document.getElementById('photoEditorCanvas');
+      if (!canvas.width) return alert('Generate or upload a photo first.');
+      const a = document.createElement('a');
+      a.download = `AURA_AI_${Date.now()}.jpg`;
+      a.href = canvas.toDataURL('image/jpeg', 0.92);
+      a.click();
+    }
+
+    async function generateVideoPackage() {
+      const idea = document.getElementById('videoIdeaInput').value.trim();
+      if (!idea) return alert('Enter your video idea!');
+      const btn = document.getElementById('genVideoPkgBtn');
+      btn.disabled = true; btn.innerText = 'Creating...';
+      const res = await callAuraBrain(`Create a complete Video Production Package for: "${idea}"\nInclude:\n1) Full Narration / Rhyme Script\n2) 4 Detailed 3D Animation Scene Prompts\n3) Background Music & Sound Effects Guide\n4) Viral YouTube, Instagram Reels & Facebook Title, Description & Hashtags.`);
+      document.getElementById('videoPkgOutput').innerText = res;
+      btn.disabled = false; btn.innerText = 'Create Full Video & 3D Scene Kit';
+    }
+
+    // =========================================================================
+    // [STUDY / BUSINESS / CODING AGENTS & YOUTUBE MONITOR]
+    // =========================================================================
+    async function runSpecializedAgent() {
+      const mode = document.getElementById('agentModeSelect').value;
+      const prompt = document.getElementById('agentPromptInput').value.trim();
+      if (!prompt) return;
+      const btn = document.getElementById('runAgentBtn');
+      btn.disabled = true; btn.innerText = 'Processing...';
+      const res = await callAuraBrain(`Act as a world-class ${mode}.\nUser Request: ${prompt}`);
+      document.getElementById('agentOutputBox').innerText = res;
+      btn.disabled = false; btn.innerText = 'Run AI Agent';
+    }
+
+    async function fetchYoutubeStats() {
+      const ch = document.getElementById('ytChannelInput').value.trim();
+      if (!ch || !state.apiKey) return alert('Enter Channel ID and save your Google API Key in Settings.');
       localStorage.setItem('my_yt_channel', ch);
-      if (!state.apiKey) return alert('Profile & Brain tab madhe API Key save kar!');
       try {
         const res = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${ch}&key=${state.apiKey}`);
         const data = await res.json();
         const st = data.items?.[0]?.statistics;
-        if (!st) return alert('Channel sapadla nahi kinva YouTube Data API v3 enable nahiye.');
-        document.getElementById('ytSubs').innerText = Number(st.subscriberCount).toLocaleString();
-        document.getElementById('ytViews').innerText = Number(st.viewCount).toLocaleString();
-        document.getElementById('ytVideos').innerText = Number(st.videoCount).toLocaleString();
-        document.getElementById('ytStatsGrid').classList.remove('hidden');
-      } catch (e) { alert('Channel data fetch error.'); }
+        if (!st) return alert('Channel not found or YouTube Data API v3 is not enabled on key.');
+        document.getElementById('ytSubsVal').innerText = Number(st.subscriberCount).toLocaleString();
+        document.getElementById('ytViewsVal').innerText = Number(st.viewCount).toLocaleString();
+        document.getElementById('ytVidsVal').innerText = Number(st.videoCount).toLocaleString();
+      } catch (e) { alert('Error fetching channel stats.'); }
     }
 
-    async function generateDailyYTStory() {
-      const btn = document.getElementById('btnDailyStory');
-      btn.disabled = true; btn.innerText = 'Banvat aahe...';
-      const prompt = `Aajchi tarikh ${new Date().toDateString()} aahe. Mazhya YouTube channel sathi ek navin 3D animated story/rhyme video banav:
-1) Catchy Video Title
-2) Full Story / Rhyme Script
-3) 3D Animation Scene Prompts
-4) Complete YouTube Description + Tags + Instagram Caption`;
-      const res = await askMyAI(prompt, 'Daily YT Story');
-      document.getElementById('ytDailyOutput').innerText = res;
-      document.getElementById('ytDailyCard').classList.remove('hidden');
-      btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Rojchi Navin Story Video + Description Banav';
+    async function generateDailyYtIdea() {
+      document.getElementById('ytDailyBox').innerText = 'Generating today’s viral video concept...';
+      const res = await callAuraBrain(`Today is ${new Date().toDateString()}. Generate a fresh daily YouTube video concept, full script, thumbnail prompt, and SEO description + tags.`);
+      document.getElementById('ytDailyBox').innerText = res;
     }
 
     // =========================================================================
-    // [SLOT 5: SUPER ADMIN PANEL — REAL POSTGRESQL USER & CREDIT MANAGER]
+    // [JARVIS VOICE ORB & MOBILE DEVICE COMMANDS (CALL, WHATSAPP, TORCH, ETC.)]
     // =========================================================================
-    async function loadAdminDashboard() {
-      const { data: users } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
-      if (users) {
-        document.getElementById('admTotalUsers').innerText = users.length;
-        document.getElementById('adminUserList').innerHTML = users.map(u => `
-          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
-            <div class="truncate">
-              <p class="font-bold text-slate-200 truncate">${escapeHtml(u.email || u.id)}</p>
-              <p class="text-[10px] text-sky-400">Role: ${u.role} • Credits: <b class="text-amber-300">${u.credits_balance}</b></p>
-            </div>
-            <button onclick="adminGiveCredits('${u.id}', ${u.credits_balance})" class="shrink-0 bg-emerald-500 text-slate-950 font-bold px-2.5 py-1 rounded-lg text-[10px]">
-              +100 Cr
-            </button>
-          </div>`).join('');
+    function openVoiceOrbModal() {
+      document.getElementById('voiceOrbModal').classList.remove('hidden');
+      document.getElementById('voiceOrbModal').classList.add('flex');
+      lucide.createIcons();
+    }
+    function closeVoiceOrbModal() {
+      document.getElementById('voiceOrbModal').classList.add('hidden');
+      document.getElementById('voiceOrbModal').classList.remove('flex');
+    }
+
+    function startSpeechRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert('Speech recognition works best in Google Chrome.'); return; }
+      const rec = new SR();
+      rec.lang = state.lang === 'auto' ? 'mr-IN' : state.lang;
+      rec.onstart = () => { document.getElementById('voiceLiveStatus').innerText = 'Listening... Speak now'; };
+      rec.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        document.getElementById('voiceLiveTranscript').innerText = `"${transcript}"`;
+        closeVoiceOrbModal();
+        sendChatMessage(transcript);
+      };
+      rec.onerror = () => { document.getElementById('voiceLiveStatus').innerText = 'Could not hear clearly. Tap mic again.'; };
+      rec.start();
+    }
+
+    async function handleDeviceVoiceCommand(raw) {
+      const cmd = raw.toLowerCase().trim();
+      if (cmd.includes('torch') || cmd.includes('flashlight')) {
+        await toggleTorchDevice(cmd.includes('on') || cmd.includes('chalu'));
+        return true;
       }
-      const { data: logs } = await sb.from('credit_ledger').select('*').order('created_at', { ascending: false }).limit(15);
-      if (logs) {
-        document.getElementById('adminLedgerList').innerHTML = logs.map(l =>
-          `<div>[${new Date(l.created_at).toLocaleTimeString()}] ${l.amount > 0 ? '+' + l.amount : l.amount} Cr — ${escapeHtml(l.reason)}</div>`
-        ).join('') || '<div>No logs yet.</div>';
+      if (cmd.startsWith('call ')) {
+        if (!state.user) { requireAuthAction(() => {}); return true; }
+        const c = state.contacts.find(x => x.name.toLowerCase().includes(cmd.slice(5).trim()));
+        if (c) { appendChatBubble('ai', `Calling ${c.name}...`); window.location.href = `tel:${c.phone}`; }
+        else appendChatBubble('ai', 'Contact not found. Add contacts in Settings.');
+        return true;
+      }
+      if (cmd.startsWith('whatsapp ')) {
+        if (!state.user) { requireAuthAction(() => {}); return true; }
+        const parts = raw.slice(9).trim().split(' ');
+        const c = state.contacts.find(x => x.name.toLowerCase().includes(parts[0].toLowerCase()));
+        const text = parts.slice(1).join(' ') || 'Hello!';
+        if (c) { appendChatBubble('ai', `Opening WhatsApp for ${c.name}...`); window.open(`https://wa.me/${c.phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`, '_blank'); }
+        else appendChatBubble('ai', 'Contact not found.');
+        return true;
+      }
+      if (cmd.startsWith('text ') || cmd.startsWith('sms ')) {
+        if (!state.user) { requireAuthAction(() => {}); return true; }
+        const parts = raw.replace(/^(text|sms)\s+/i, '').split(' ');
+        const c = state.contacts.find(x => x.name.toLowerCase().includes(parts[0].toLowerCase()));
+        const text = parts.slice(1).join(' ') || '';
+        if (c) { appendChatBubble('ai', `Opening SMS for ${c.name}...`); window.location.href = `sms:${c.phone}?body=${encodeURIComponent(text)}`; }
+        else appendChatBubble('ai', 'Contact not found.');
+        return true;
+      }
+      if (cmd.includes('open youtube') || cmd.includes('open yt')) {
+        const q = cmd.replace(/open\s+(youtube|yt)/g, '').replace(/(and\s+)?search/g, '').trim();
+        appendChatBubble('ai', q ? `Searching YouTube for "${q}"...` : 'Opening YouTube...');
+        window.open(q ? `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}` : 'https://www.youtube.com', '_blank');
+        return true;
+      }
+      if (cmd.includes('open instagram')) { appendChatBubble('ai', 'Opening Instagram...'); window.open('https://www.instagram.com', '_blank'); return true; }
+      if (cmd.includes('open facebook')) { appendChatBubble('ai', 'Opening Facebook...'); window.open('https://www.facebook.com', '_blank'); return true; }
+      return false;
+    }
+
+    async function toggleTorchDevice(on) {
+      try {
+        if (!on && torchTrack) {
+          await torchTrack.applyConstraints({ advanced: [{ torch: false }] });
+          torchTrack.stop(); torchTrack = null;
+          appendChatBubble('ai', 'Flashlight turned OFF.');
+          return;
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        torchTrack = stream.getVideoTracks()[0];
+        await torchTrack.applyConstraints({ advanced: [{ torch: on }] });
+        appendChatBubble('ai', on ? 'Flashlight turned ON.' : 'Flashlight turned OFF.');
+      } catch (e) {
+        appendChatBubble('ai', 'Camera/Flashlight permission denied by browser.');
       }
     }
 
-    async function adminGiveCredits(targetId, currentBal) {
-      const newBal = Number(currentBal) + 100;
-      await sb.from('profiles').update({ credits_balance: newBal }).eq('id', targetId);
-      await sb.from('credit_ledger').insert({ user_id: targetId, amount: 100, reason: 'Super Admin Bonus' });
-      if (state.user?.id === targetId) { state.credits = newBal; syncUIState(); }
-      loadAdminDashboard();
+    function openPermissionsModal() {
+      document.getElementById('permissionsModal').classList.remove('hidden');
+      document.getElementById('permissionsModal').classList.add('flex');
+    }
+
+    async function requestBrowserPermission(type) {
+      try {
+        if (type === 'mic') await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (type === 'camera') await navigator.mediaDevices.getUserMedia({ video: true });
+        if (type === 'notif' && 'Notification' in window) await Notification.requestPermission();
+        alert('Permission granted!');
+      } catch (e) {
+        alert('Please allow permission in your browser site settings.');
+      }
     }
 
     // =========================================================================
-    // CLOUD CONTACTS, REMINDERS & HELPERS
+    // [SETTINGS, CONTACTS, ALARMS, PLANS, SUPPORT & NOTIFICATIONS]
     // =========================================================================
-    function findContact(q) { return state.contacts.find(c => c.name.toLowerCase().includes(q.toLowerCase().trim())); }
-    async function addContact() {
-      const name = document.getElementById('cName').value.trim(), phone = document.getElementById('cPhone').value.trim();
+    function saveUserSettings() {
+      state.apiKey = document.getElementById('setApiKey').value.trim();
+      state.customBrain = document.getElementById('setCustomBrain').value.trim();
+      localStorage.setItem('my_ai_key', state.apiKey);
+      localStorage.setItem('my_ai_brain', state.customBrain);
+      alert('Settings saved!');
+    }
+
+    async function addContactItem() {
+      const name = document.getElementById('contactNameInp').value.trim();
+      const phone = document.getElementById('contactPhoneInp').value.trim();
       if (!name || !phone) return;
       if (state.user) {
         const { data } = await sb.from('user_contacts').insert({ user_id: state.user.id, name, phone }).select().single();
         if (data) state.contacts.push(data);
-      } else {
-        state.contacts.push({ name, phone });
-        localStorage.setItem('my_ai_contacts', JSON.stringify(state.contacts));
       }
-      document.getElementById('cName').value = ''; document.getElementById('cPhone').value = '';
+      document.getElementById('contactNameInp').value = '';
+      document.getElementById('contactPhoneInp').value = '';
       renderContacts();
-    }
-    async function deleteContact(i) {
-      const c = state.contacts[i];
-      if (state.user && c.id) await sb.from('user_contacts').delete().eq('id', c.id);
-      state.contacts.splice(i, 1);
-      localStorage.setItem('my_ai_contacts', JSON.stringify(state.contacts));
-      renderContacts();
-    }
-    function renderContacts() {
-      document.getElementById('contactList').innerHTML = state.contacts.map((c, i) => `
-        <div class="flex justify-between items-center bg-slate-900 px-3 py-1.5 rounded-lg">
-          <span><b>${escapeHtml(c.name)}</b> (${escapeHtml(c.phone)})</span>
-          <button onclick="deleteContact(${i})" class="text-rose-400">×</button>
-        </div>`).join('');
     }
 
-    async function addReminder() {
-      const text = document.getElementById('remText').value.trim(), time = document.getElementById('remTime').value;
+    function renderContacts() {
+      document.getElementById('settingsContactList').innerHTML = state.contacts.map(c =>
+        `<div class="flex justify-between p-2 rounded-lg bg-slate-100 dark:bg-slate-900"><span><b>${escapeHtml(c.name)}</b> (${escapeHtml(c.phone)})</span></div>`
+      ).join('');
+    }
+
+    function addReminderItem() {
+      const text = document.getElementById('remTaskInp').value.trim();
+      const time = document.getElementById('remTimeInp').value;
       if (!text || !time) return;
-      await createReminderItem(text, time);
-      document.getElementById('remText').value = '';
-    }
-    async function createReminderItem(text, time) {
-      if (state.user) {
-        const { data } = await sb.from('user_reminders').insert({ user_id: state.user.id, task: text, remind_time: time, done: false }).select().single();
-        if (data) state.reminders.push({ id: data.id, text: data.task, time: data.remind_time, done: false });
-      } else {
-        state.reminders.push({ text, time, done: false });
-        localStorage.setItem('my_ai_reminders', JSON.stringify(state.reminders));
-      }
-      renderReminders();
-    }
-    async function deleteReminder(i) {
-      const r = state.reminders[i];
-      if (state.user && r.id) await sb.from('user_reminders').delete().eq('id', r.id);
-      state.reminders.splice(i, 1);
+      state.reminders.push({ text, time, done: false });
       localStorage.setItem('my_ai_reminders', JSON.stringify(state.reminders));
+      document.getElementById('remTaskInp').value = '';
       renderReminders();
     }
+
     function renderReminders() {
-      document.getElementById('reminderList').innerHTML = state.reminders.map((r, i) => `
-        <div class="flex justify-between items-center bg-slate-900 px-3 py-1.5 rounded-lg">
-          <span><b class="text-amber-300">${r.time}</b> ${escapeHtml(r.text)}</span>
-          <button onclick="deleteReminder(${i})" class="text-rose-400">×</button>
-        </div>`).join('');
+      document.getElementById('settingsReminderList').innerHTML = state.reminders.map(r =>
+        `<div class="flex justify-between p-2 rounded-lg bg-slate-100 dark:bg-slate-900"><span><b class="text-amber-400">${r.time}</b> ${escapeHtml(r.text)}</span></div>`
+      ).join('');
     }
+
     function startAlarmWatcher() {
       setInterval(() => {
-        const d = new Date(), now = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-        state.reminders.forEach(async r => {
+        const d = new Date();
+        const now = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        state.reminders.forEach(r => {
           if (r.time === now && !r.done) {
             r.done = true;
-            if (state.user && r.id) await sb.from('user_reminders').update({ done: true }).eq('id', r.id);
-            localStorage.setItem('my_ai_reminders', JSON.stringify(state.reminders));
-            renderReminders();
-            addMessage('⏰ REMINDER', r.text);
-            speakText(r.text);
+            speakText(`Reminder: ${r.text}`);
+            alert(`⏰ AURA AI Reminder: ${r.text}`);
           }
         });
-      }, 10000);
+      }, 15000);
     }
-    function getNextMinute() { const d = new Date(Date.now() + 60000); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
 
-    function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-    function addMessage(sender, text) {
-      const box = document.getElementById('chatBox');
-      const isMe = sender === 'YOU';
-      const div = document.createElement('div');
-      div.className = isMe ? 'bg-sky-500/15 border border-sky-500/30 rounded-xl p-3 ml-8' : 'bg-slate-900/90 border border-slate-800 rounded-xl p-3 mr-4';
-      div.innerHTML = `<div class="flex justify-between text-[10px] font-hud ${isMe ? 'text-sky-300' : 'text-emerald-400'} mb-1">
-          <span>${escapeHtml(sender)}</span>
-          ${!isMe ? `<button onclick="speakText(this.parentElement.nextElementSibling.innerText)" class="text-slate-400 hover:text-sky-400"><i class="fa-solid fa-volume-high"></i></button>` : ''}
-        </div>
-        <div class="text-xs whitespace-pre-line leading-relaxed text-slate-200">${escapeHtml(text)}</div>`;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
+    async function loadSystemSettings() {
+      const { data } = await sb.from('system_settings').select('*').eq('id', 1).single();
+      if (data) state.sysSettings = data;
+    }
+
+    async function loadUserPlans() {
+      const { data } = await sb.from('subscription_plans').select('*').eq('is_active', true).order('price_inr', { ascending: true });
+      const plans = data || [];
+      document.getElementById('userPlansGrid').innerHTML = plans.map(p => `
+        <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-200 dark:border-slate-800 space-y-2">
+          <span class="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 text-[10px] font-bold">${escapeHtml(p.badge_text || 'Plan')}</span>
+          <h4 class="font-extrabold text-base">${escapeHtml(p.name)}</h4>
+          <p class="text-2xl font-extrabold">₹${p.price_inr}<span class="text-xs font-normal text-slate-400">/mo</span></p>
+          <p class="text-xs text-slate-400">${p.credits_monthly.toLocaleString()} Monthly Credits</p>
+          <button onclick="alert('Contact Super Admin or complete checkout to activate ${escapeHtml(p.name)} plan.')" class="w-full py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Select Plan</button>
+        </div>`).join('');
+    }
+
+    async function submitSupportTicket() {
+      if (!state.user) return openAuthModal();
+      const subject = document.getElementById('ticketSubject').value.trim();
+      const message = document.getElementById('ticketMessage').value.trim();
+      if (!subject || !message) return alert('Fill subject and message.');
+      await sb.from('support_tickets').insert({ user_id: state.user.id, user_email: state.user.email, subject, message });
+      document.getElementById('ticketSubject').value = '';
+      document.getElementById('ticketMessage').value = '';
+      alert('Support ticket submitted!');
+    }
+
+    async function loadNotifications() {
+      const { data } = await sb.from('user_notifications').select('*').order('created_at', { ascending: false }).limit(10);
+      if (data && data.length) {
+        document.getElementById('notifDot').classList.remove('hidden');
+        document.getElementById('notifList').innerHTML = data.map(n => `
+          <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-800">
+            <p class="font-bold text-indigo-400">${escapeHtml(n.title)}</p>
+            <p class="text-slate-300 mt-0.5">${escapeHtml(n.body)}</p>
+          </div>`).join('');
+      }
+    }
+
+    function toggleNotificationsDrawer() {
+      document.getElementById('notifDrawer').classList.toggle('hidden');
+      document.getElementById('notifDot').classList.add('hidden');
+    }
+
+    async function logAuditEvent(actor, action, details) {
+      await sb.from('audit_logs').insert({ actor_email: actor, action, details });
+    }
+
+    // =========================================================================
+    // [INTERFACE 2: SUPER ADMIN SAAS PANEL — ALL 15 WORKING SECTIONS]
+    // =========================================================================
+    async function openAdminPanel() {
+      document.getElementById('userPanelWrapper').classList.add('hidden');
+      document.getElementById('adminPanelWrapper').classList.remove('hidden');
+      await refreshAllAdminData();
+      switchAdminSection('dashboard');
+    }
+
+    function closeAdminPanel() {
+      document.getElementById('adminPanelWrapper').classList.add('hidden');
+      document.getElementById('userPanelWrapper').classList.remove('hidden');
+    }
+
+    async function refreshAllAdminData() {
+      const [uRes, pRes, plRes, payRes, tRes, lRes, sRes] = await Promise.all([
+        sb.from('profiles').select('*').order('created_at', { ascending: false }),
+        sb.from('ai_providers').select('*').order('provider_name'),
+        sb.from('subscription_plans').select('*').order('price_inr'),
+        sb.from('payments_transactions').select('*').order('created_at', { ascending: false }),
+        sb.from('support_tickets').select('*').order('created_at', { ascending: false }),
+        sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(25),
+        sb.from('system_settings').select('*').eq('id', 1).single()
+      ]);
+      state.adminCache.users = uRes.data || [];
+      state.adminCache.providers = pRes.data || [];
+      state.adminCache.plans = plRes.data || [];
+      state.adminCache.payments = payRes.data || [];
+      state.adminCache.tickets = tRes.data || [];
+      state.adminCache.logs = lRes.data || [];
+      if (sRes.data) state.sysSettings = sRes.data;
+    }
+
+    function switchAdminSection(sec) {
+      document.querySelectorAll('.a-nav-btn').forEach(b => {
+        const active = b.dataset.asec === sec;
+        b.className = active
+          ? 'a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-indigo-600 text-white font-semibold'
+          : 'a-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800';
+      });
+
+      const titles = {
+        dashboard: '1. Dashboard & Executive Overview',
+        users: '2. User Management (Block/Unblock, Age 18+, Device & Login Logs)',
+        staff: '3. Staff & Role-Based Permissions',
+        providers: '4. AI Models & Providers Management',
+        api: '5. API Configuration & Model Parameters',
+        plans: '6. Plans & Subscriptions Management',
+        credits: '7. Credit Wallet & Usage Management',
+        payments: '8. Payments, Invoices & Refunds',
+        analytics: '9. Revenue, Expenses & Profit Analytics',
+        tools_ctrl: '10. AI Tools Feature Controls (ON/OFF)',
+        moderation: '11. Moderation, 18+ Safety & Privacy Governance',
+        support: '12. Support Tickets & Helpdesk',
+        notifications: '13. Direct User Notifications Broadcast',
+        audit: '14. Security & Admin Audit Logs',
+        sys_settings: '15. Global System Settings'
+      };
+      document.getElementById('adminSectionTitle').innerText = titles[sec] || 'Super Admin';
+      const box = document.getElementById('adminDynamicContent');
+      const users = state.adminCache.users;
+      const totalCredits = users.reduce((acc, u) => acc + (u.credits_balance || 0), 0);
+      const totalRev = state.adminCache.payments.filter(x => x.tx_type === 'payment').reduce((a, b) => a + Number(b.amount_inr || 0), 0);
+
+      if (sec === 'dashboard') {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800"><p class="text-xs text-slate-400">Total Users</p><p class="text-2xl font-extrabold text-indigo-400 mt-1">${users.length}</p></div>
+            <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800"><p class="text-xs text-slate-400">18+ Verified Users</p><p class="text-2xl font-extrabold text-emerald-400 mt-1">${users.filter(u => u.is_adult).length}</p></div>
+            <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800"><p class="text-xs text-slate-400">Active Wallet Credits</p><p class="text-2xl font-extrabold text-amber-400 mt-1">${totalCredits.toLocaleString()}</p></div>
+            <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800"><p class="text-xs text-slate-400">Gross Revenue (INR)</p><p class="text-2xl font-extrabold text-violet-400 mt-1">₹${totalRev.toLocaleString()}</p></div>
+          </div>
+          <div class="p-5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800 space-y-3">
+            <h3 class="font-bold text-sm">Platform Activity & Growth Chart</h3>
+            <div class="grid grid-cols-7 gap-2 items-end h-36 pt-4">
+              ${[35, 52, 48, 70, 65, 88, 95].map((v, i) => `<div class="flex flex-col items-center gap-1"><div style="height:${v}%" class="w-full rounded-t-lg aura-gradient"></div><span class="text-[10px] text-slate-400">Day ${i+1}</span></div>`).join('')}
+            </div>
+          </div>`;
+      } else if (sec === 'users') {
+        box.innerHTML = `<div class="overflow-x-auto rounded-2xl bg-white dark:bg-[#111320] border border-slate-800">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-900 text-slate-400 uppercase text-[10px]">
+              <tr><th class="p-3">User Email</th><th class="p-3">Age / 18+</th><th class="p-3">Last Login & Device</th><th class="p-3">Credits</th><th class="p-3">Status</th><th class="p-3">Actions</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              ${users.map(u => `<tr>
+                <td class="p-3 font-semibold">${escapeHtml(u.email || u.id)}</td>
+                <td class="p-3">${u.age || 'N/A'} (${u.is_adult ? '<span class="text-emerald-400">18+</span>' : '<span class="text-amber-400">&lt;18</span>'})</td>
+                <td class="p-3 text-[11px] text-slate-400">${u.last_login_at ? new Date(u.last_login_at).toLocaleString() : '-'}<br/>${escapeHtml(u.device_info || '')}</td>
+                <td class="p-3 font-bold text-amber-400">${u.credits_balance}</td>
+                <td class="p-3">${u.is_blocked ? '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400">Blocked</span>' : '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">Active</span>'}</td>
+                <td class="p-3 flex gap-1.5">
+                  <button onclick="adminToggleBlock('${u.id}', ${!!u.is_blocked})" class="px-2.5 py-1 rounded bg-rose-600 text-white font-semibold">${u.is_blocked ? 'Unblock' : 'Block'}</button>
+                  <button onclick="adminAddCredits('${u.id}', ${u.credits_balance})" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold">+100 Cr</button>
+                </td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+      } else if (sec === 'staff') {
+        box.innerHTML = `<div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800 space-y-3">
+          <p class="text-xs text-slate-400">Assign Role-Based Permissions (Free, Pro, Staff Moderator, Super Admin):</p>
+          ${users.map(u => `<div class="flex items-center justify-between p-3 rounded-xl bg-slate-900 text-xs">
+            <span>${escapeHtml(u.email || u.id)}</span>
+            <select onchange="adminChangeRole('${u.id}', this.value)" class="bg-slate-800 px-2.5 py-1 rounded-lg">
+              ${['free', 'pro', 'staff', 'super_admin'].map(r => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r.toUpperCase()}</option>`).join('')}
+            </select>
+          </div>`).join('')}
+        </div>`;
+      } else if (sec === 'providers') {
+        box.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${state.adminCache.providers.map(p => `<div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800 flex items-center justify-between">
+            <div><h4 class="font-bold text-sm">${escapeHtml(p.provider_name)}</h4><p class="text-xs text-slate-400">${escapeHtml(p.model_id)}</p></div>
+            <button onclick="adminToggleProvider('${p.id}', ${p.is_enabled})" class="px-3 py-1.5 rounded-xl text-xs font-bold ${p.is_enabled ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-300'}">${p.is_enabled ? 'Enabled' : 'Disabled'}</button>
+          </div>`).join('')}
+        </div>`;
+      } else if (sec === 'api') {
+        box.innerHTML = `<div class="p-5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800 space-y-3 max-w-xl">
+          <h3 class="font-bold text-sm">Global API Gateway Configuration</h3>
+          <input id="admApiKeyInp" type="password" value="${escapeHtml(state.apiKey)}" placeholder="Master Gemini API Key" class="w-full p-2.5 rounded-xl bg-slate-900 text-xs" />
+          <button onclick="state.apiKey=document.getElementById('admApiKeyInp').value; localStorage.setItem('my_ai_key', state.apiKey); alert('API Key Updated!');" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Save API Configuration</button>
+        </div>`;
+      } else if (sec === 'plans') {
+        box.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          ${state.adminCache.plans.map(pl => `<div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800 space-y-2">
+            <h4 class="font-bold text-base">${escapeHtml(pl.name)}</h4>
+            <p class="text-xl font-extrabold text-indigo-400">₹${pl.price_inr}/mo</p>
+            <p class="text-xs text-slate-400">${pl.credits_monthly} Credits</p>
+          </div>`).join('')}
+        </div>`;
+      } else if (sec === 'credits') {
+        box.innerHTML = `<div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800 space-y-3">
+          <h3 class="font-bold text-sm">User Credit Wallets</h3>
+          ${users.map(u => `<div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 text-xs">
+            <span>${escapeHtml(u.email || u.id)} — <b>${u.credits_balance} Credits</b></span>
+            <button onclick="adminAddCredits('${u.id}', ${u.credits_balance})" class="px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold">+100 Credits</button>
+          </div>`).join('')}
+        </div>`;
+      } else if (sec === 'payments') {
+        box.innerHTML = `<div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800 space-y-3">
+          <h3 class="font-bold text-sm">Payments & Refunds Ledger</h3>
+          ${state.adminCache.payments.length ? state.adminCache.payments.map(tx => `<div class="p-2.5 rounded-xl bg-slate-900 text-xs flex justify-between"><span>${escapeHtml(tx.user_email || '')} (${escapeHtml(tx.plan_name || '')})</span><span class="font-bold text-emerald-400">₹${tx.amount_inr} • ${tx.status}</span></div>`).join('') : '<p class="text-xs text-slate-400">No payment transactions recorded yet.</p>'}
+        </div>`;
+      } else if (sec === 'analytics') {
+        const estExp = Math.round(totalRev * 0.22);
+        const profit = totalRev - estExp;
+        box.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800"><p class="text-xs text-slate-400">Total Revenue</p><p class="text-2xl font-extrabold text-emerald-400">₹${totalRev}</p></div>
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800"><p class="text-xs text-slate-400">API & Cloud Expenses</p><p class="text-2xl font-extrabold text-rose-400">₹${estExp}</p></div>
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800"><p class="text-xs text-slate-400">Net Profit</p><p class="text-2xl font-extrabold text-indigo-400">₹${profit}</p></div>
+        </div>`;
+      } else if (sec === 'tools_ctrl') {
+        const toggles = [
+          ['tool_image_gen', 'JPG Photo Generator & Editor'],
+          ['tool_video_gen', '3D Video Story Studio'],
+          ['tool_audio_gen', 'Audio & Voice Generator'],
+          ['tool_docs_office', 'PDF, Word & Excel Studio'],
+          ['tool_voice_control', 'JARVIS Voice & Mobile Control'],
+          ['tool_coding_agents', 'Study, Business & Coding Agents']
+        ];
+        box.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${toggles.map(([key, label]) => `<div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800 flex items-center justify-between text-xs">
+            <span class="font-bold">${label}</span>
+            <button onclick="adminToggleSysSetting('${key}')" class="px-3.5 py-1.5 rounded-xl font-bold ${state.sysSettings[key] !== false ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-300'}">${state.sysSettings[key] !== false ? 'ON' : 'OFF'}</button>
+          </div>`).join('')}
+        </div>`;
+      } else if (sec === 'moderation') {
+        box.innerHTML = `<div class="p-5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800 space-y-3 max-w-xl text-xs">
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900">
+            <div><p class="font-bold">Strict 18+ Age Verification & GF Mode Gate</p><p class="text-slate-400">Automatically restricts mature content for under-18 users.</p></div>
+            <button onclick="adminToggleSysSetting('enforce_18_plus')" class="px-3.5 py-1.5 rounded-xl font-bold ${state.sysSettings.enforce_18_plus ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${state.sysSettings.enforce_18_plus ? 'ENABLED' : 'OFF'}</button>
+          </div>
+          <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-300">
+            <b>Privacy Guarantee:</b> User private phone gallery and live camera streams stay strictly on the user's device and are never shared with third parties.
+          </div>
+        </div>`;
+      } else if (sec === 'support') {
+        box.innerHTML = `<div class="space-y-3">
+          ${state.adminCache.tickets.length ? state.adminCache.tickets.map(t => `<div class="p-4 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800 text-xs space-y-2">
+            <div class="flex justify-between font-bold"><span class="text-indigo-400">${escapeHtml(t.subject)}</span><span>${escapeHtml(t.user_email || '')}</span></div>
+            <p class="text-slate-300">${escapeHtml(t.message)}</p>
+          </div>`).join('') : '<p class="text-xs text-slate-400">No open support tickets.</p>'}
+        </div>`;
+      } else if (sec === 'notifications') {
+        box.innerHTML = `<div class="p-5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800 space-y-3 max-w-xl text-xs">
+          <h3 class="font-bold text-sm">Send Instant Push Notification to Users</h3>
+          <input id="admNotifTitle" placeholder="Notification Title (e.g. New 3D Video Feature Live!)" class="w-full p-2.5 rounded-xl bg-slate-900" />
+          <textarea id="admNotifBody" rows="3" placeholder="Message body..." class="w-full p-2.5 rounded-xl bg-slate-900"></textarea>
+          <button onclick="adminBroadcastNotif()" class="px-4 py-2.5 rounded-xl aura-gradient text-white font-bold">Send Direct Notification</button>
+        </div>`;
+      } else if (sec === 'audit') {
+        box.innerHTML = `<div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 font-mono text-[11px] text-emerald-400 space-y-1.5 max-h-96 overflow-y-auto">
+          ${state.adminCache.logs.map(l => `<div>[${new Date(l.created_at).toLocaleString()}] <b>${escapeHtml(l.actor_email || 'System')}</b> — ${escapeHtml(l.action)} (${escapeHtml(l.details || '')})</div>`).join('') || '<div>No audit logs yet.</div>'}
+        </div>`;
+      } else if (sec === 'sys_settings') {
+        box.innerHTML = `<div class="p-5 rounded-2xl bg-white dark:bg-[#111320] border border-slate-800 space-y-3 max-w-xl text-xs">
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900">
+            <div><p class="font-bold">Maintenance Mode</p><p class="text-slate-400">Temporarily pause user access during upgrades.</p></div>
+            <button onclick="adminToggleSysSetting('maintenance_mode')" class="px-3.5 py-1.5 rounded-xl font-bold ${state.sysSettings.maintenance_mode ? 'bg-rose-600 text-white' : 'bg-slate-700 text-slate-300'}">${state.sysSettings.maintenance_mode ? 'ACTIVE' : 'OFF'}</button>
+          </div>
+        </div>`;
+      }
+      lucide.createIcons();
+    }
+
+    async function adminToggleBlock(userId, currentBlocked) {
+      await sb.from('profiles').update({ is_blocked: !currentBlocked }).eq('id', userId);
+      await logAuditEvent(state.user.email, !currentBlocked ? 'Blocked User' : 'Unblocked User', userId);
+      await refreshAllAdminData();
+      switchAdminSection('users');
+    }
+
+    async function adminAddCredits(userId, currentBal) {
+      const next = Number(currentBal || 0) + 100;
+      await sb.from('profiles').update({ credits_balance: next }).eq('id', userId);
+      await sb.from('credit_ledger').insert({ user_id: userId, amount: 100, reason: 'Super Admin Grant' });
+      await logAuditEvent(state.user.email, 'Granted +100 Credits', userId);
+      await refreshAllAdminData();
+      switchAdminSection('users');
+    }
+
+    async function adminChangeRole(userId, newRole) {
+      await sb.from('profiles').update({ role: newRole }).eq('id', userId);
+      await logAuditEvent(state.user.email, 'Changed User Role', `${userId} -> ${newRole}`);
+      alert('Role updated!');
+    }
+
+    async function adminToggleProvider(id, current) {
+      await sb.from('ai_providers').update({ is_enabled: !current }).eq('id', id);
+      await refreshAllAdminData();
+      switchAdminSection('providers');
+    }
+
+    async function adminToggleSysSetting(key) {
+      const nextVal = !(state.sysSettings[key] !== false);
+      state.sysSettings[key] = nextVal;
+      await sb.from('system_settings').update({ [key]: nextVal }).eq('id', 1);
+      await logAuditEvent(state.user.email, 'Updated System Setting', `${key} = ${nextVal}`);
+      switchAdminSection(key === 'enforce_18_plus' ? 'moderation' : key === 'maintenance_mode' ? 'sys_settings' : 'tools_ctrl');
+    }
+
+    async function adminBroadcastNotif() {
+      const title = document.getElementById('admNotifTitle').value.trim();
+      const body = document.getElementById('admNotifBody').value.trim();
+      if (!title || !body) return;
+      await sb.from('user_notifications').insert({ title, body });
+      await logAuditEvent(state.user.email, 'Broadcast Notification', title);
+      document.getElementById('admNotifTitle').value = '';
+      document.getElementById('admNotifBody').value = '';
+      alert('Notification pushed to all users!');
+    }
+
+    // =========================================================================
+    // [UTILITIES]
+    // =========================================================================
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function copyRawText(t) {
+      navigator.clipboard.writeText(t);
+      alert('Copied!');
     }
     function speakText(t) {
       if (!('speechSynthesis' in window) || !t) return;
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(t.slice(0, 450));
+      const u = new SpeechSynthesisUtterance(t.slice(0, 500));
       u.lang = state.lang === 'auto' ? 'mr-IN' : state.lang;
       window.speechSynthesis.speak(u);
     }
-    function clearChat() { document.getElementById('chatBox').innerHTML = ''; state.activeConvId = null; }
-    function copyText(id) { navigator.clipboard.writeText(document.getElementById(id).innerText); alert('Copied!'); }
 
     initApp();
   </script>
