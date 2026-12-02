@@ -4,16 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#050914" />
-  <title>AURA AI — My Personal AI</title>
+  <title>AURA AI — Personal JARVIS & 3D Creator Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
     body { background: #050914; color: #e2e8f0; font-family: 'Plus Jakarta Sans', sans-serif; }
     .font-hud { font-family: 'Orbitron', sans-serif; }
-    .glass { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(14px); border: 1px solid rgba(56, 189, 248, 0.2); }
+    .glass { background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(56, 189, 248, 0.22); }
     .orb {
-      width: 58px; height: 58px; border-radius: 50%;
+      width: 56px; height: 56px; border-radius: 50%;
       background: radial-gradient(circle, #38bdf8 0%, #0284c7 55%, #0f172a 90%);
       box-shadow: 0 0 22px rgba(56, 189, 248, 0.6);
       transition: all 0.25s ease;
@@ -29,60 +30,94 @@
 </head>
 <body class="min-h-screen flex flex-col pb-20">
 
-  <!-- SIMPLE HEADER -->
-  <header class="glass sticky top-0 z-40 px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2.5">
+  <!-- CLEAN HEADER -->
+  <header class="glass sticky top-0 z-40 px-3 py-2.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
       <div class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-ping"></div>
       <div>
-        <h1 id="headerTitle" class="font-hud text-base font-bold tracking-wider text-sky-400">AURA AI</h1>
-        <p id="headerStatus" class="text-[11px] text-emerald-400">ONLINE • PERSONAL ASSISTANT</p>
+        <h1 id="headerTitle" class="font-hud text-sm sm:text-base font-bold tracking-wider text-sky-400">AURA AI</h1>
+        <p id="headerSub" class="text-[10px] text-emerald-400">100+ LANGUAGES • CLOUD SYNC</p>
       </div>
     </div>
-    <button onclick="clearChat()" class="text-xs px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300 hover:text-rose-400">
-      <i class="fa-solid fa-rotate-right mr-1"></i> New Chat
-    </button>
+
+    <div class="flex items-center gap-1.5">
+      <select id="langSelect" onchange="changeLanguage(this.value)" title="Select Voice & AI Language"
+        class="bg-slate-900 border border-slate-700 text-[11px] rounded-full px-2.5 py-1 text-sky-300 focus:outline-none">
+        <option value="mr-IN">मराठी (Marathi)</option>
+        <option value="hi-IN">हिंदी (Hindi)</option>
+        <option value="en-IN">English</option>
+        <option value="auto">🌐 Auto (100+ Lang)</option>
+        <option value="gu-IN">ગુજરાતી (Gujarati)</option>
+        <option value="ta-IN">தமிழ் (Tamil)</option>
+        <option value="te-IN">తెలుగు (Telugu)</option>
+        <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+        <option value="bn-IN">বাংলা (Bengali)</option>
+        <option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
+        <option value="ur-PK">اردو (Urdu)</option>
+        <option value="ar-SA">العربية (Arabic)</option>
+        <option value="es-ES">Español (Spanish)</option>
+        <option value="fr-FR">Français (French)</option>
+        <option value="de-DE">Deutsch (German)</option>
+        <option value="ja-JP">日本語 (Japanese)</option>
+        <option value="ko-KR">한국어 (Korean)</option>
+      </select>
+
+      <div class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-[11px] font-bold text-amber-300">
+        <i class="fa-solid fa-coins mr-1"></i><span id="creditBadge">100</span>
+      </div>
+
+      <button id="authBtn" onclick="openAuthModal()" class="text-[11px] px-2.5 py-1 rounded-full bg-sky-500 text-slate-950 font-bold">
+        Login
+      </button>
+
+      <button id="adminHeaderBtn" onclick="switchTab('admin')" class="hidden text-[11px] px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold">
+        <i class="fa-solid fa-shield-halved"></i>
+      </button>
+    </div>
   </header>
 
-  <!-- MAIN CONTENT -->
+  <!-- MAIN WORKSPACE -->
   <main class="flex-1 max-w-2xl w-full mx-auto p-3 space-y-3">
 
-    <!-- ==================== TAB 1: AURA AI (CHAT & JARVIS) ==================== -->
+    <!-- ==================== TAB 1: AURA AI (JARVIS VOICE & CHAT) ==================== -->
     <section id="tab-home" class="space-y-3">
-      <!-- Quick Phone Actions -->
-      <div class="flex gap-2 overflow-x-auto pb-1 text-xs">
-        <button onclick="handleCommand('on torch')" class="shrink-0 px-3 py-1.5 rounded-full glass hover:border-sky-400">
-          <i class="fa-solid fa-flashlight text-amber-400 mr-1"></i> Torch On
-        </button>
-        <button onclick="handleCommand('off torch')" class="shrink-0 px-3 py-1.5 rounded-full glass hover:border-sky-400">
-          Torch Off
-        </button>
-        <button onclick="handleCommand('open yt and search ai katha short')" class="shrink-0 px-3 py-1.5 rounded-full glass hover:border-sky-400">
-          <i class="fa-brands fa-youtube text-red-500 mr-1"></i> YT Search
-        </button>
-        <button onclick="handleCommand('open instagram')" class="shrink-0 px-3 py-1.5 rounded-full glass hover:border-sky-400">
-          <i class="fa-brands fa-instagram text-pink-500 mr-1"></i> Insta
-        </button>
-        <button onclick="handleCommand('open facebook')" class="shrink-0 px-3 py-1.5 rounded-full glass hover:border-sky-400">
-          <i class="fa-brands fa-facebook text-blue-500 mr-1"></i> FB
+      <div class="flex items-center justify-between gap-2 overflow-x-auto pb-1 text-xs">
+        <div class="flex gap-1.5">
+          <button onclick="handleCommand('on torch')" class="shrink-0 px-3 py-1.5 rounded-full glass hover:border-sky-400">
+            <i class="fa-solid fa-flashlight text-amber-400 mr-1"></i> Torch On
+          </button>
+          <button onclick="handleCommand('off torch')" class="shrink-0 px-3 py-1.5 rounded-full glass hover:border-sky-400">
+            Torch Off
+          </button>
+          <button onclick="handleCommand('open yt and search ai katha short')" class="shrink-0 px-3 py-1.5 rounded-full glass hover:border-sky-400">
+            <i class="fa-brands fa-youtube text-red-500 mr-1"></i> YT Search
+          </button>
+          <button onclick="handleCommand('open instagram')" class="shrink-0 px-3 py-1.5 rounded-full glass hover:border-sky-400">
+            <i class="fa-brands fa-instagram text-pink-500 mr-1"></i> Insta
+          </button>
+        </div>
+        <button onclick="clearChat()" class="shrink-0 text-[11px] px-2.5 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400 hover:text-rose-400">
+          Clear
         </button>
       </div>
 
-      <!-- Chat Window -->
       <div id="chatBox" class="glass rounded-2xl p-3.5 h-[390px] overflow-y-auto space-y-3 text-sm">
         <div class="bg-slate-900/90 border border-sky-500/20 rounded-xl p-3">
-          <p class="font-hud text-[11px] text-sky-400 mb-1">AURA AI READY</p>
+          <p class="font-hud text-[11px] text-sky-400 mb-1">AURA AI MULTILINGUAL CORE ONLINE</p>
           <p class="text-xs text-slate-300 leading-relaxed">
-            Namaskar! Mi tuzha swatahcha <b>AURA AI</b> aahe. Mala kahihi vichar, story banavayla sang, kinva direct command de (jase: <i>"Call Nilesh"</i>, <i>"WhatsApp Nilesh Hi"</i>, <i>"On Torch"</i>, <i>"Remind me to upload video at 18:30"</i>).
+            Namaskar! Mi <b>AURA AI</b> aahe. Varun tujhi bhasha nivad (Marathi, Hindi, English kinva 100+ bhasha) ani mic dabun bol:<br/>
+            • <b>Phone Control:</b> <i>"Call Nilesh"</i>, <i>"WhatsApp Nilesh Hi"</i>, <i>"Text Nilesh Hello"</i>, <i>"On Torch"</i><br/>
+            • <b>Apps & Alarm:</b> <i>"Open YT and search AI Katha"</i>, <i>"Remind me to upload video at 18:30"</i><br/>
+            • <b>Cloud Sync:</b> Var <b>Login</b> kelyavar tujhe 100 Free Credits, Chats, Contacts ani Settings cloud madhe save rahtil!
           </p>
         </div>
       </div>
 
-      <!-- Voice Mic + Input Box -->
       <div class="glass rounded-2xl p-2.5 flex items-center gap-2">
         <button id="micBtn" onclick="toggleVoice()" class="orb shrink-0 flex items-center justify-center text-white">
           <i class="fa-solid fa-microphone text-xl"></i>
         </button>
-        <textarea id="userInput" rows="2" placeholder="Bol kinva type kar..."
+        <textarea id="userInput" rows="2" placeholder="Kontyahi bhashet bol kinva type kar..."
           onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendText();}"
           class="flex-1 bg-slate-900/90 text-sm rounded-xl p-2.5 border border-slate-700 focus:outline-none focus:border-sky-400"></textarea>
         <button onclick="sendText()" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-4 py-3.5 rounded-xl">
@@ -91,64 +126,109 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 2: CREATOR STUDIO (3D VIDEO, IMAGE & AUDIO) ==================== -->
+    <!-- ==================== TAB 2: 3D STORY, AUDIO, GRAPHICS & UPLOAD STUDIO ==================== -->
     <section id="tab-studio" class="space-y-3 hidden">
       <div class="glass rounded-2xl p-4 space-y-3">
-        <h2 class="font-hud text-xs text-sky-400"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i> AI 3D STORY, IMAGE, AUDIO & UPLOAD STUDIO</h2>
-        <textarea id="studioIdea" rows="3" placeholder="Short idea tak (e.g. Lahan balanche vegetable train che 3D rhyme banav)..."
+        <h2 class="font-hud text-xs text-sky-400"><i class="fa-solid fa-film mr-1"></i> 3D RHYME, AUDIO, GRAPHICS & UPLOAD STUDIO</h2>
+        <textarea id="studioIdea" rows="3" placeholder="Short idea tak (e.g. Lahan balanche vegetable train che 3D realistic rhyme banav)..."
           class="w-full bg-slate-900 text-sm rounded-xl p-3 border border-slate-700 focus:outline-none focus:border-sky-400"></textarea>
         <div class="grid grid-cols-2 gap-2">
           <button id="btnGenAll" onclick="createFullVideoPackage()" class="bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs">
-            <i class="fa-solid fa-film mr-1"></i> Story + 3D + YT Kit
+            <i class="fa-solid fa-clapperboard mr-1"></i> Full 3D Story + YT/Insta Kit
           </button>
           <button onclick="create3DImage()" class="bg-emerald-500 text-slate-950 font-bold py-2.5 rounded-xl text-xs">
-            <i class="fa-solid fa-image mr-1"></i> 3D Photo Banav
+            <i class="fa-solid fa-image mr-1"></i> 3D Graphics / Photo Banav
           </button>
         </div>
       </div>
 
-      <!-- Live 3D Image Output -->
       <div id="imgCard" class="glass rounded-2xl p-3 hidden text-center space-y-2">
         <img id="aiImage" src="" alt="3D Visual" class="w-full max-h-72 object-contain rounded-xl border border-slate-700 mx-auto" />
-        <a id="imgDownload" href="" target="_blank" class="inline-block text-xs bg-sky-500/20 text-sky-300 px-3 py-1.5 rounded-lg">Open / Download Photo</a>
+        <a id="imgDownload" href="" target="_blank" class="inline-block text-xs bg-sky-500/20 text-sky-300 px-3 py-1.5 rounded-lg">Open / Download 3D Photo</a>
       </div>
 
-      <!-- Full Script, Audio & Social Upload Output -->
       <div id="studioResultCard" class="glass rounded-2xl p-4 hidden space-y-2">
         <div class="flex justify-between items-center">
-          <span class="font-hud text-xs text-emerald-400">READY PACKAGE</span>
+          <span class="font-hud text-xs text-emerald-400">COMPLETE 3D VIDEO & UPLOAD PACKAGE</span>
           <div class="flex gap-2">
             <button onclick="speakText(document.getElementById('studioOutput').innerText)" class="text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-lg">
-              <i class="fa-solid fa-volume-high mr-1"></i> Aika (Audio)
+              <i class="fa-solid fa-volume-high mr-1"></i> Audio Aika
             </button>
-            <button onclick="copyStudio()" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg">Copy</button>
+            <button onclick="copyText('studioOutput')" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg">Copy</button>
           </div>
         </div>
         <div id="studioOutput" class="text-xs text-slate-200 whitespace-pre-line leading-relaxed"></div>
       </div>
     </section>
 
-    <!-- ==================== TAB 3: MY AI BRAIN & SETTINGS ==================== -->
+    <!-- ==================== TAB 3: YOUTUBE CHANNEL MONITOR & DAILY AUTO-STORY ==================== -->
+    <section id="tab-yt" class="space-y-3 hidden">
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <h2 class="font-hud text-xs text-red-400"><i class="fa-brands fa-youtube mr-1"></i> YOUTUBE CHANNEL MONITOR & DAILY AUTO-STORY</h2>
+        <div class="flex gap-2">
+          <input id="ytChannelId" type="text" placeholder="YouTube Channel ID (e.g. UCxxxxxxxx)" class="flex-1 bg-slate-900 text-xs rounded-xl p-2.5 border border-slate-700" />
+          <button onclick="saveAndFetchYT()" class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 rounded-xl text-xs">
+            Monitor
+          </button>
+        </div>
+
+        <div id="ytStatsGrid" class="grid grid-cols-3 gap-2 text-center hidden">
+          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+            <p class="text-[10px] text-slate-400">Subscribers</p>
+            <p id="ytSubs" class="font-hud text-sm font-bold text-sky-400">-</p>
+          </div>
+          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+            <p class="text-[10px] text-slate-400">Total Views</p>
+            <p id="ytViews" class="font-hud text-sm font-bold text-emerald-400">-</p>
+          </div>
+          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+            <p class="text-[10px] text-slate-400">Total Videos</p>
+            <p id="ytVideos" class="font-hud text-sm font-bold text-amber-400">-</p>
+          </div>
+        </div>
+
+        <button id="btnDailyStory" onclick="generateDailyYTStory()" class="w-full bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold py-2.5 rounded-xl text-xs">
+          <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Rojchi Navin Story Video + Description Banav
+        </button>
+      </div>
+
+      <div id="ytDailyCard" class="glass rounded-2xl p-4 hidden space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="font-hud text-xs text-amber-400">TODAY'S AUTO-STORY & SEO DESCRIPTION</span>
+          <button onclick="copyText('ytDailyOutput')" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg">Copy</button>
+        </div>
+        <div id="ytDailyOutput" class="text-xs text-slate-200 whitespace-pre-line leading-relaxed"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: MY PROFILE, BRAIN & CLOUD SYNC ==================== -->
     <section id="tab-brain" class="space-y-3 hidden">
-      <!-- Own AI Personality & Knowledge -->
+      <div class="glass rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p id="profileEmail" class="text-xs font-bold text-sky-300">Guest User (Local Mode)</p>
+          <p id="profileRole" class="text-[11px] text-slate-400">Plan: Free • Credits: 100</p>
+        </div>
+        <button id="profileAuthAction" onclick="openAuthModal()" class="bg-sky-500 text-slate-950 font-bold px-3.5 py-1.5 rounded-xl text-xs">
+          Login / Signup
+        </button>
+      </div>
+
       <div class="glass rounded-2xl p-4 space-y-2.5">
-        <h2 class="font-hud text-xs text-sky-400"><i class="fa-solid fa-brain mr-1"></i> MAZHA SWATAHCHA AI TRAIN KAR</h2>
-        <p class="text-[11px] text-slate-400">Ithe tu tujhya AI la shikav ki tyane kase bolave, tuzhe naav kay, kinva tujhya YouTube channel chi mahiti kay aahe.</p>
-        <input id="cfgAiName" type="text" placeholder="AI Name (e.g. AURA AI)" class="w-full bg-slate-900 text-xs rounded-xl p-2.5 border border-slate-700" />
-        <textarea id="cfgBrain" rows="3" placeholder="e.g. Tu Vaibhav cha personal assistant aahes. Nehemi Marathi madhe premal ani smart uttare de..."
+        <h2 class="font-hud text-xs text-sky-400"><i class="fa-solid fa-brain mr-1"></i> MAZHA SWATAHCHA AI BRAIN & SETTINGS</h2>
+        <input id="cfgAiName" type="text" placeholder="AI Name (AURA AI)" class="w-full bg-slate-900 text-xs rounded-xl p-2.5 border border-slate-700" />
+        <textarea id="cfgBrain" rows="3" placeholder="AI la shikav ki tyane kase bolave ani tujhya channel baddal mahiti..."
           class="w-full bg-slate-900 text-xs rounded-xl p-2.5 border border-slate-700"></textarea>
         <div>
           <label class="text-[11px] text-slate-400">Engine Key (Google AI Studio Free Key)</label>
           <input id="cfgApiKey" type="password" placeholder="AIzaSy..." class="w-full mt-1 bg-slate-900 text-xs rounded-xl p-2.5 border border-slate-700" />
         </div>
         <button onclick="saveBrain()" class="w-full bg-sky-500 text-slate-950 font-bold py-2.5 rounded-xl text-xs">
-          Save My AI Settings
+          Save Brain & Sync to Cloud
         </button>
       </div>
 
-      <!-- Smart Contacts -->
       <div class="glass rounded-2xl p-4 space-y-2">
-        <h3 class="font-hud text-xs text-emerald-400"><i class="fa-solid fa-phone mr-1"></i> CONTACTS (CALL / WHATSAPP / SMS)</h3>
+        <h3 class="font-hud text-xs text-emerald-400"><i class="fa-solid fa-phone mr-1"></i> CLOUD CONTACTS (CALL / WHATSAPP / SMS)</h3>
         <div class="flex gap-1.5">
           <input id="cName" placeholder="Name (Nilesh)" class="w-1/2 bg-slate-900 text-xs p-2 rounded-lg border border-slate-700" />
           <input id="cPhone" placeholder="919876543210" class="w-1/2 bg-slate-900 text-xs p-2 rounded-lg border border-slate-700" />
@@ -157,9 +237,8 @@
         <div id="contactList" class="space-y-1.5 text-xs max-h-32 overflow-y-auto"></div>
       </div>
 
-      <!-- Work Reminders & Alarms -->
       <div class="glass rounded-2xl p-4 space-y-2">
-        <h3 class="font-hud text-xs text-amber-400"><i class="fa-solid fa-bell mr-1"></i> AUTO WORK REMINDERS & ALARMS</h3>
+        <h3 class="font-hud text-xs text-amber-400"><i class="fa-solid fa-bell mr-1"></i> CLOUD REMINDERS & ALARMS</h3>
         <div class="flex gap-1.5">
           <input id="remText" placeholder="Kaam liha..." class="flex-1 bg-slate-900 text-xs p-2 rounded-lg border border-slate-700" />
           <input id="remTime" type="time" class="bg-slate-900 text-xs p-2 rounded-lg border border-slate-700" />
@@ -169,78 +248,308 @@
       </div>
     </section>
 
+    <!-- ==================== TAB 5: SUPER ADMIN PANEL (REAL POSTGRESQL CONTROL) ==================== -->
+    <section id="tab-admin" class="space-y-3 hidden">
+      <div class="glass rounded-2xl p-4 space-y-3 border-rose-500/40">
+        <div class="flex justify-between items-center">
+          <h2 class="font-hud text-xs text-rose-400"><i class="fa-solid fa-shield-halved mr-1"></i> SUPER ADMIN & LIVE USER CONTROL</h2>
+          <button onclick="loadAdminDashboard()" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg">Refresh DB</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+            <p class="text-[10px] text-slate-400">Registered Users</p>
+            <p id="admTotalUsers" class="font-hud text-base font-bold text-sky-400">-</p>
+          </div>
+          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+            <p class="text-[10px] text-slate-400">Database Status</p>
+            <p class="font-hud text-xs font-bold text-emerald-400 mt-1">POSTGRES LIVE</p>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <p class="font-hud text-[11px] text-slate-300">REGISTERED USERS & CREDIT CONTROL</p>
+          <div id="adminUserList" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
+        </div>
+
+        <div class="space-y-1.5">
+          <p class="font-hud text-[11px] text-slate-300">RECENT CREDIT LEDGER LOGS</p>
+          <div id="adminLedgerList" class="bg-slate-950 p-2.5 rounded-xl font-mono text-[11px] text-emerald-400 max-h-40 overflow-y-auto space-y-1"></div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
-  <!-- CLEAN 3-TAB BOTTOM BAR -->
-  <nav class="glass fixed bottom-0 left-0 right-0 z-40 grid grid-cols-3 text-center text-xs font-medium">
+  <!-- LOGIN / SIGNUP MODAL -->
+  <div id="authModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4">
+    <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-hud text-sm text-sky-400">AURA AI CLOUD ACCOUNT</h3>
+        <button onclick="closeAuthModal()" class="text-slate-400 text-lg">×</button>
+      </div>
+      <p class="text-xs text-slate-400">Login karun tujhe 100 Free Credits, Chats, Contacts ani Language settings cloud var save kar.</p>
+      <input id="authEmail" type="email" placeholder="Email ID (e.g. vaibhav@gmail.com)" class="w-full bg-slate-900 text-xs p-2.5 rounded-xl border border-slate-700" />
+      <input id="authPass" type="password" placeholder="Password (min 6 characters)" class="w-full bg-slate-900 text-xs p-2.5 rounded-xl border border-slate-700" />
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="handleAuth('login')" class="bg-sky-500 text-slate-950 font-bold py-2.5 rounded-xl text-xs">Login</button>
+        <button onclick="handleAuth('signup')" class="bg-emerald-500 text-slate-950 font-bold py-2.5 rounded-xl text-xs">Create Account</button>
+      </div>
+      <p id="authMsg" class="text-[11px] text-amber-300 text-center"></p>
+    </div>
+  </div>
+
+  <!-- CLEAN 4-TAB NAVIGATION -->
+  <nav class="glass fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 text-center text-[11px] font-medium">
     <button id="nav-home" onclick="switchTab('home')" class="py-3 nav-active flex flex-col items-center gap-1">
       <i class="fa-solid fa-microphone-lines text-base"></i> AURA AI
     </button>
     <button id="nav-studio" onclick="switchTab('studio')" class="py-3 text-slate-400 flex flex-col items-center gap-1">
-      <i class="fa-solid fa-wand-magic-sparkles text-base"></i> Studio
+      <i class="fa-solid fa-wand-magic-sparkles text-base"></i> 3D Studio
+    </button>
+    <button id="nav-yt" onclick="switchTab('yt')" class="py-3 text-slate-400 flex flex-col items-center gap-1">
+      <i class="fa-brands fa-youtube text-base"></i> YT Monitor
     </button>
     <button id="nav-brain" onclick="switchTab('brain')" class="py-3 text-slate-400 flex flex-col items-center gap-1">
-      <i class="fa-solid fa-brain text-base"></i> My Brain
+      <i class="fa-solid fa-user-gear text-base"></i> Profile & Brain
     </button>
   </nav>
 
   <script>
     // =========================================================================
-    // [SLOT 1: OWN AI BRAIN & ENGINE]
+    // [SLOT 0: SUPABASE CLOUD DATABASE & AUTHENTICATION]
     // =========================================================================
+    const SUPABASE_URL = 'https://cdjrwzlotuhyjkkpgvaj.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNkanJ3emxvdHVoeWpra3BndmFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxODMxMDIsImV4cCI6MjExMTc1OTEwMn0.TCD2Ox00BZcviNdyBMZ4jagdFQDYVzvto1kQyteoW1k';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const LANG_NAMES = {
+      'mr-IN': 'Marathi (मराठी)', 'hi-IN': 'Hindi (हिंदी)', 'en-IN': 'English',
+      'auto': 'Auto-Detect (Match the exact language the user writes/speaks in — supports 100+ languages)',
+      'gu-IN': 'Gujarati (ગુજરાતી)', 'ta-IN': 'Tamil (தமிழ்)', 'te-IN': 'Telugu (తెలుగు)',
+      'kn-IN': 'Kannada (ಕನ್ನಡ)', 'bn-IN': 'Bengali (বাংলা)', 'pa-IN': 'Punjabi (ਪੰਜਾਬੀ)',
+      'ur-PK': 'Urdu (اردو)', 'ar-SA': 'Arabic (العربية)', 'es-ES': 'Spanish',
+      'fr-FR': 'French', 'de-DE': 'German', 'ja-JP': 'Japanese', 'ko-KR': 'Korean'
+    };
+
     const state = {
+      user: null,
+      profile: null,
       aiName: localStorage.getItem('my_ai_name') || 'AURA AI',
-      brain: localStorage.getItem('my_ai_brain') || 'Tu Vaibhav cha personal AI assistant aahes. Tu Marathi, Hindi ani English madhe smart, soppya ani madatgar bhashet uttare detos.',
-      apiKey: localStorage.getItem('aura_k_gemini') || localStorage.getItem('my_ai_key') || '',
+      brain: localStorage.getItem('my_ai_brain') || 'Tu Vaibhav cha personal JARVIS-style AI assistant aahes. Tu Marathi, Hindi, English ani 100+ bhasha madhe smart ani exact uttare detos.',
+      apiKey: localStorage.getItem('my_ai_key') || localStorage.getItem('aura_k_gemini') || '',
+      lang: localStorage.getItem('my_ai_lang') || 'mr-IN',
+      credits: Number(localStorage.getItem('my_ai_credits') || 100),
+      ytChannel: localStorage.getItem('my_yt_channel') || '',
       contacts: JSON.parse(localStorage.getItem('my_ai_contacts') || '[{"name":"Nilesh","phone":"919876543210"}]'),
-      reminders: JSON.parse(localStorage.getItem('my_ai_reminders') || '[]')
+      reminders: JSON.parse(localStorage.getItem('my_ai_reminders') || '[]'),
+      activeConvId: null
     };
 
     let torchTrack = null, recognition = null, isListening = false;
 
-    function initApp() {
+    async function initApp() {
+      document.getElementById('langSelect').value = state.lang;
+      syncUIState();
+      startAlarmWatcher();
+
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) await onUserLoggedIn(session.user);
+
+      sb.auth.onAuthStateChange(async (_event, session) => {
+        if (session?.user) await onUserLoggedIn(session.user);
+        else onUserLoggedOut();
+      });
+    }
+
+    function openAuthModal() {
+      if (state.user) {
+        if (confirm('Account madhun Logout karayche ka?')) sb.auth.signOut();
+        return;
+      }
+      document.getElementById('authModal').classList.remove('hidden');
+      document.getElementById('authModal').classList.add('flex');
+    }
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.add('hidden');
+      document.getElementById('authModal').classList.remove('flex');
+    }
+
+    async function handleAuth(type) {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPass').value.trim();
+      const msg = document.getElementById('authMsg');
+      if (!email || password.length < 6) { msg.innerText = 'Valid Email ani min 6 char password tak.'; return; }
+      msg.innerText = 'Processing...';
+
+      const res = type === 'signup'
+        ? await sb.auth.signUp({ email, password })
+        : await sb.auth.signInWithPassword({ email, password });
+
+      if (res.error) { msg.innerText = res.error.message; return; }
+      msg.innerText = 'Success!';
+      closeAuthModal();
+    }
+
+    async function onUserLoggedIn(user) {
+      state.user = user;
+      const isSuperAdmin = user.email?.toLowerCase() === 'vaibhavkawale269@gmail.com';
+
+      let { data: prof } = await sb.from('profiles').select('*').eq('id', user.id).single();
+      if (!prof) {
+        const initRole = isSuperAdmin ? 'super_admin' : 'free';
+        const { data: created } = await sb.from('profiles').insert({
+          id: user.id, email: user.email, role: initRole, preferred_language: state.lang,
+          ai_name: state.aiName, custom_brain: state.brain, credits_balance: 100
+        }).select().single();
+        prof = created;
+      } else if (isSuperAdmin && prof.role !== 'super_admin') {
+        await sb.from('profiles').update({ role: 'super_admin' }).eq('id', user.id);
+        prof.role = 'super_admin';
+      }
+
+      if (prof) {
+        state.profile = prof;
+        state.credits = prof.credits_balance;
+        state.lang = prof.preferred_language || state.lang;
+        state.aiName = prof.ai_name || state.aiName;
+        state.brain = prof.custom_brain || state.brain;
+        document.getElementById('langSelect').value = state.lang;
+      }
+
+      const { data: cData } = await sb.from('user_contacts').select('*').eq('user_id', user.id);
+      if (cData) state.contacts = cData;
+      const { data: rData } = await sb.from('user_reminders').select('*').eq('user_id', user.id);
+      if (rData) state.reminders = rData.map(r => ({ id: r.id, text: r.task, time: r.remind_time, done: r.done }));
+
+      if (isSuperAdmin || prof?.role === 'super_admin' || prof?.role === 'staff') {
+        document.getElementById('adminHeaderBtn').classList.remove('hidden');
+        loadAdminDashboard();
+      }
+      syncUIState();
+    }
+
+    function onUserLoggedOut() {
+      state.user = null;
+      state.profile = null;
+      document.getElementById('adminHeaderBtn').classList.add('hidden');
+      syncUIState();
+    }
+
+    function syncUIState() {
       document.getElementById('headerTitle').innerText = state.aiName;
       document.getElementById('cfgAiName').value = state.aiName;
       document.getElementById('cfgBrain').value = state.brain;
       document.getElementById('cfgApiKey').value = state.apiKey;
+      document.getElementById('ytChannelId').value = state.ytChannel;
+      document.getElementById('creditBadge').innerText = state.credits;
+
+      if (state.user) {
+        document.getElementById('authBtn').innerText = 'Logout';
+        document.getElementById('profileEmail').innerText = state.user.email;
+        document.getElementById('profileRole').innerText = `Role: ${(state.profile?.role || 'free').toUpperCase()} • Cloud Credits: ${state.credits}`;
+        document.getElementById('profileAuthAction').innerText = 'Logout';
+      } else {
+        document.getElementById('authBtn').innerText = 'Login';
+        document.getElementById('profileEmail').innerText = 'Guest User (Local Mode)';
+        document.getElementById('profileRole').innerText = `Plan: Guest • Local Credits: ${state.credits}`;
+        document.getElementById('profileAuthAction').innerText = 'Login / Signup';
+      }
       renderContacts();
       renderReminders();
-      startAlarmWatcher();
+    }
+
+    async function deductCredit(reason) {
+      if (state.credits <= 0) return false;
+      state.credits -= 1;
+      localStorage.setItem('my_ai_credits', state.credits);
+      document.getElementById('creditBadge').innerText = state.credits;
+      if (state.user) {
+        await sb.from('profiles').update({ credits_balance: state.credits }).eq('id', state.user.id);
+        await sb.from('credit_ledger').insert({ user_id: state.user.id, amount: -1, reason });
+      }
+      return true;
+    }
+
+    async function saveMessageToCloud(sender, content) {
+      if (!state.user) return;
+      if (!state.activeConvId) {
+        const { data } = await sb.from('conversations').insert({ user_id: state.user.id, title: content.slice(0, 40) }).select().single();
+        if (data) state.activeConvId = data.id;
+      }
+      if (state.activeConvId) {
+        await sb.from('messages').insert({ conversation_id: state.activeConvId, user_id: state.user.id, sender, content });
+      }
+    }
+
+    // =========================================================================
+    // [SLOT 1: 100+ LANGUAGE ENGINE & OWN AI BRAIN]
+    // =========================================================================
+    async function changeLanguage(langCode) {
+      state.lang = langCode;
+      localStorage.setItem('my_ai_lang', langCode);
+      if (state.user) {
+        await sb.from('profiles').update({ preferred_language: langCode }).eq('id', state.user.id);
+      }
     }
 
     function switchTab(t) {
-      ['home', 'studio', 'brain'].forEach(id => {
-        document.getElementById('tab-' + id).classList.add('hidden');
-        document.getElementById('nav-' + id).classList.remove('nav-active');
-        document.getElementById('nav-' + id).classList.add('text-slate-400');
+      ['home', 'studio', 'yt', 'brain', 'admin'].forEach(id => {
+        const el = document.getElementById('tab-' + id);
+        if (el) el.classList.add('hidden');
+        const nav = document.getElementById('nav-' + id);
+        if (nav) { nav.classList.remove('nav-active'); nav.classList.add('text-slate-400'); }
       });
       document.getElementById('tab-' + t).classList.remove('hidden');
-      document.getElementById('nav-' + t).classList.add('nav-active');
-      document.getElementById('nav-' + t).classList.remove('text-slate-400');
+      const activeNav = document.getElementById('nav-' + t);
+      if (activeNav) { activeNav.classList.add('nav-active'); activeNav.classList.remove('text-slate-400'); }
     }
 
-    function saveBrain() {
+    async function saveBrain() {
       state.aiName = document.getElementById('cfgAiName').value.trim() || 'AURA AI';
       state.brain = document.getElementById('cfgBrain').value.trim();
       state.apiKey = document.getElementById('cfgApiKey').value.trim();
       localStorage.setItem('my_ai_name', state.aiName);
       localStorage.setItem('my_ai_brain', state.brain);
       localStorage.setItem('my_ai_key', state.apiKey);
-      document.getElementById('headerTitle').innerText = state.aiName;
-      alert('Tuzha AI Brain save zala!');
+
+      if (state.user) {
+        await sb.from('profiles').update({
+          ai_name: state.aiName, custom_brain: state.brain, preferred_language: state.lang
+        }).eq('id', state.user.id);
+      }
+      syncUIState();
+      alert('Settings saved!');
       switchTab('home');
     }
 
-    async function askMyAI(userPrompt) {
+    async function askMyAI(userPrompt, creditReason = 'AI Chat') {
       if (!state.apiKey) {
-        return "⚠️ Khali 'My Brain' tab madhe jaun tuzhi Engine Key (Google AI Studio key) ekda save kar!";
+        return "⚠️ Khali 'Profile & Brain' tab madhe jaun tuzhi Engine Key ekda save kar!";
       }
-      const fullPrompt = `System Identity: Your name is ${state.aiName}. ${state.brain}\n\nUser: ${userPrompt}`;
+      if (!(await deductCredit(creditReason))) {
+        return "⚠️ Tujhe credits sampale aahet. Super Admin kadun credits add karun ghe.";
+      }
+
+      const targetLang = LANG_NAMES[state.lang] || 'Marathi, Hindi, or English';
+      const systemContext = `You are ${state.aiName}, Vaibhav's custom all-in-one multilingual personal AI & Creator Super App.
+CRITICAL LANGUAGE RULE: Reply strictly in ${targetLang}. You fluently understand and write 100+ languages including Marathi, Hindi, English, Gujarati, Tamil, Telugu, Kannada, Bengali, Punjabi, Urdu, Arabic, Spanish, French, German, Japanese, and Korean.
+
+Your built-in app powers (mention these if asked what you can do):
+1) JARVIS Voice & Phone Control: Calling contacts, WhatsApp & SMS messages, mobile Torch ON/OFF, YouTube search, Instagram/Facebook launch, and voice Alarms & Work Reminders.
+2) 3D Creator Studio: Long stories & kids rhymes in any language, Audio voiceovers, live 3D Pixar-style images, 3D animation scene prompts, and YouTube/Instagram/Facebook upload kits.
+3) YouTube Channel Monitor: Live channel stats & daily auto-story generator.
+4) General Intelligence: Coding, study, business, translation, and research in 100+ languages.
+
+Custom Instructions: ${state.brain}
+
+User Message: ${userPrompt}`;
+
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${state.apiKey}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: fullPrompt }] }] })
+          body: JSON.stringify({ contents: [{ parts: [{ text: systemContext }] }] })
         });
         const data = await res.json();
         if (data.error) return `Error: ${data.error.message}`;
@@ -251,14 +560,14 @@
     }
 
     // =========================================================================
-    // [SLOT 2: VOICE COMMANDS & DEVICE CONTROLS]
+    // [SLOT 2: MULTILINGUAL VOICE & JARVIS PHONE COMMANDS]
     // =========================================================================
     function toggleVoice() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) return addMessage(state.aiName, 'Voice feature sathi Chrome browser vapar.');
       if (isListening && recognition) { recognition.stop(); return; }
       recognition = new SR();
-      recognition.lang = 'en-IN';
+      recognition.lang = state.lang === 'auto' ? 'mr-IN' : state.lang;
       recognition.onstart = () => { isListening = true; document.getElementById('micBtn').classList.add('listening'); };
       recognition.onresult = (e) => { handleCommand(e.results[0][0].transcript); };
       recognition.onend = () => { isListening = false; document.getElementById('micBtn').classList.remove('listening'); };
@@ -275,6 +584,7 @@
 
     async function handleCommand(raw) {
       addMessage('YOU', raw);
+      saveMessageToCloud('USER', raw);
       const cmd = raw.toLowerCase().trim();
 
       if (cmd.includes('torch') || cmd.includes('flashlight')) {
@@ -284,7 +594,7 @@
       if (cmd.startsWith('call ')) {
         const c = findContact(cmd.slice(5));
         if (c) { addMessage(state.aiName, `Calling ${c.name}...`); window.location.href = `tel:${c.phone}`; }
-        else addMessage(state.aiName, 'Contact sapadla nahi. My Brain tab madhe add kar.');
+        else addMessage(state.aiName, 'Contact sapadla nahi. Profile & Brain tab madhe add kar.');
         return;
       }
       if (cmd.startsWith('whatsapp ')) {
@@ -315,14 +625,14 @@
         const m = cmd.match(/(\d{1,2}:\d{2})/);
         const t = m ? m[1].padStart(5, '0') : getNextMinute();
         const task = raw.replace(/remind me to|set alarm for|at \d{1,2}:\d{2}/gi, '').trim() || 'Work Reminder';
-        state.reminders.push({ text: task, time: t, done: false });
-        saveReminders();
+        await createReminderItem(task, t);
         addMessage(state.aiName, `Reminder set: "${task}" at ${t}`);
         return;
       }
 
-      const reply = await askMyAI(raw);
+      const reply = await askMyAI(raw, 'Chat Message');
       addMessage(state.aiName, reply);
+      saveMessageToCloud('AI', reply);
     }
 
     async function setTorch(on) {
@@ -336,7 +646,7 @@
     }
 
     // =========================================================================
-    // [SLOT 3: 3D STORY, PHOTO & SOCIAL UPLOAD STUDIO]
+    // [SLOT 3: 3D STORY, AUDIO, GRAPHICS & UPLOAD STUDIO]
     // =========================================================================
     function create3DImage() {
       const idea = document.getElementById('studioIdea').value.trim();
@@ -351,66 +661,169 @@
       const idea = document.getElementById('studioIdea').value.trim();
       if (!idea) return alert('Pahile story chi idea liha!');
       const btn = document.getElementById('btnGenAll');
-      btn.disabled = true;
-      btn.innerText = 'Banvat aahe...';
-      const prompt = `User Idea: "${idea}"
-Tayyar kar:
-1) FULL RHYME / STORY SCRIPT (chan ani soppya bhashet)
-2) MUSIC & VOICEOVER IDEA
-3) 3D ANIMATED VIDEO SCENES (4 scenes detail madhe)
-4) YOUTUBE, INSTAGRAM & FACEBOOK UPLOAD KIT (Title, Description, Hashtags ani upload steps)`;
-      const res = await askMyAI(prompt);
+      btn.disabled = true; btn.innerText = 'Banvat aahe...';
+      const prompt = `User Short Idea: "${idea}"
+Complete 3D Video & Social Upload Package tayyar kar:
+1) LONG RHYME / STORY SCRIPT
+2) AUDIO & MUSIC DIRECTION
+3) 3D ANIMATED REALISTIC VIDEO SCENES (4 Pixar-style scenes)
+4) THUMBNAIL & GRAPHICS IDEA
+5) YOUTUBE, INSTAGRAM & FACEBOOK UPLOAD KIT (Viral Title, Description, Hashtags, Upload Steps)`;
+      const res = await askMyAI(prompt, '3D Studio Package');
       document.getElementById('studioOutput').innerText = res;
       document.getElementById('studioResultCard').classList.remove('hidden');
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-film mr-1"></i> Story + 3D + YT Kit';
+      btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-clapperboard mr-1"></i> Full 3D Story + YT/Insta Kit';
     }
 
     // =========================================================================
-    // CONTACTS, REMINDERS & HELPERS
+    // [SLOT 4: YOUTUBE CHANNEL MONITOR & DAILY AUTO-STORY]
+    // =========================================================================
+    async function saveAndFetchYT() {
+      const ch = document.getElementById('ytChannelId').value.trim();
+      if (!ch) return alert('YouTube Channel ID tak (e.g. UC...)');
+      state.ytChannel = ch;
+      localStorage.setItem('my_yt_channel', ch);
+      if (!state.apiKey) return alert('Profile & Brain tab madhe API Key save kar!');
+      try {
+        const res = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${ch}&key=${state.apiKey}`);
+        const data = await res.json();
+        const st = data.items?.[0]?.statistics;
+        if (!st) return alert('Channel sapadla nahi kinva YouTube Data API v3 enable nahiye.');
+        document.getElementById('ytSubs').innerText = Number(st.subscriberCount).toLocaleString();
+        document.getElementById('ytViews').innerText = Number(st.viewCount).toLocaleString();
+        document.getElementById('ytVideos').innerText = Number(st.videoCount).toLocaleString();
+        document.getElementById('ytStatsGrid').classList.remove('hidden');
+      } catch (e) { alert('Channel data fetch error.'); }
+    }
+
+    async function generateDailyYTStory() {
+      const btn = document.getElementById('btnDailyStory');
+      btn.disabled = true; btn.innerText = 'Banvat aahe...';
+      const prompt = `Aajchi tarikh ${new Date().toDateString()} aahe. Mazhya YouTube channel sathi ek navin 3D animated story/rhyme video banav:
+1) Catchy Video Title
+2) Full Story / Rhyme Script
+3) 3D Animation Scene Prompts
+4) Complete YouTube Description + Tags + Instagram Caption`;
+      const res = await askMyAI(prompt, 'Daily YT Story');
+      document.getElementById('ytDailyOutput').innerText = res;
+      document.getElementById('ytDailyCard').classList.remove('hidden');
+      btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Rojchi Navin Story Video + Description Banav';
+    }
+
+    // =========================================================================
+    // [SLOT 5: SUPER ADMIN PANEL — REAL POSTGRESQL USER & CREDIT MANAGER]
+    // =========================================================================
+    async function loadAdminDashboard() {
+      const { data: users } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+      if (users) {
+        document.getElementById('admTotalUsers').innerText = users.length;
+        document.getElementById('adminUserList').innerHTML = users.map(u => `
+          <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
+            <div class="truncate">
+              <p class="font-bold text-slate-200 truncate">${escapeHtml(u.email || u.id)}</p>
+              <p class="text-[10px] text-sky-400">Role: ${u.role} • Credits: <b class="text-amber-300">${u.credits_balance}</b></p>
+            </div>
+            <button onclick="adminGiveCredits('${u.id}', ${u.credits_balance})" class="shrink-0 bg-emerald-500 text-slate-950 font-bold px-2.5 py-1 rounded-lg text-[10px]">
+              +100 Cr
+            </button>
+          </div>`).join('');
+      }
+      const { data: logs } = await sb.from('credit_ledger').select('*').order('created_at', { ascending: false }).limit(15);
+      if (logs) {
+        document.getElementById('adminLedgerList').innerHTML = logs.map(l =>
+          `<div>[${new Date(l.created_at).toLocaleTimeString()}] ${l.amount > 0 ? '+' + l.amount : l.amount} Cr — ${escapeHtml(l.reason)}</div>`
+        ).join('') || '<div>No logs yet.</div>';
+      }
+    }
+
+    async function adminGiveCredits(targetId, currentBal) {
+      const newBal = Number(currentBal) + 100;
+      await sb.from('profiles').update({ credits_balance: newBal }).eq('id', targetId);
+      await sb.from('credit_ledger').insert({ user_id: targetId, amount: 100, reason: 'Super Admin Bonus' });
+      if (state.user?.id === targetId) { state.credits = newBal; syncUIState(); }
+      loadAdminDashboard();
+    }
+
+    // =========================================================================
+    // CLOUD CONTACTS, REMINDERS & HELPERS
     // =========================================================================
     function findContact(q) { return state.contacts.find(c => c.name.toLowerCase().includes(q.toLowerCase().trim())); }
-    function addContact() {
+    async function addContact() {
       const name = document.getElementById('cName').value.trim(), phone = document.getElementById('cPhone').value.trim();
       if (!name || !phone) return;
-      state.contacts.push({ name, phone });
-      localStorage.setItem('my_ai_contacts', JSON.stringify(state.contacts));
+      if (state.user) {
+        const { data } = await sb.from('user_contacts').insert({ user_id: state.user.id, name, phone }).select().single();
+        if (data) state.contacts.push(data);
+      } else {
+        state.contacts.push({ name, phone });
+        localStorage.setItem('my_ai_contacts', JSON.stringify(state.contacts));
+      }
       document.getElementById('cName').value = ''; document.getElementById('cPhone').value = '';
+      renderContacts();
+    }
+    async function deleteContact(i) {
+      const c = state.contacts[i];
+      if (state.user && c.id) await sb.from('user_contacts').delete().eq('id', c.id);
+      state.contacts.splice(i, 1);
+      localStorage.setItem('my_ai_contacts', JSON.stringify(state.contacts));
       renderContacts();
     }
     function renderContacts() {
       document.getElementById('contactList').innerHTML = state.contacts.map((c, i) => `
         <div class="flex justify-between items-center bg-slate-900 px-3 py-1.5 rounded-lg">
-          <span><b>${c.name}</b> (${c.phone})</span>
-          <button onclick="state.contacts.splice(${i},1);localStorage.setItem('my_ai_contacts',JSON.stringify(state.contacts));renderContacts()" class="text-rose-400">×</button>
+          <span><b>${escapeHtml(c.name)}</b> (${escapeHtml(c.phone)})</span>
+          <button onclick="deleteContact(${i})" class="text-rose-400">×</button>
         </div>`).join('');
     }
-    function addReminder() {
+
+    async function addReminder() {
       const text = document.getElementById('remText').value.trim(), time = document.getElementById('remTime').value;
       if (!text || !time) return;
-      state.reminders.push({ text, time, done: false });
-      saveReminders();
+      await createReminderItem(text, time);
       document.getElementById('remText').value = '';
     }
-    function saveReminders() { localStorage.setItem('my_ai_reminders', JSON.stringify(state.reminders)); renderReminders(); }
+    async function createReminderItem(text, time) {
+      if (state.user) {
+        const { data } = await sb.from('user_reminders').insert({ user_id: state.user.id, task: text, remind_time: time, done: false }).select().single();
+        if (data) state.reminders.push({ id: data.id, text: data.task, time: data.remind_time, done: false });
+      } else {
+        state.reminders.push({ text, time, done: false });
+        localStorage.setItem('my_ai_reminders', JSON.stringify(state.reminders));
+      }
+      renderReminders();
+    }
+    async function deleteReminder(i) {
+      const r = state.reminders[i];
+      if (state.user && r.id) await sb.from('user_reminders').delete().eq('id', r.id);
+      state.reminders.splice(i, 1);
+      localStorage.setItem('my_ai_reminders', JSON.stringify(state.reminders));
+      renderReminders();
+    }
     function renderReminders() {
       document.getElementById('reminderList').innerHTML = state.reminders.map((r, i) => `
         <div class="flex justify-between items-center bg-slate-900 px-3 py-1.5 rounded-lg">
-          <span><b class="text-amber-300">${r.time}</b> ${r.text}</span>
-          <button onclick="state.reminders.splice(${i},1);saveReminders()" class="text-rose-400">×</button>
+          <span><b class="text-amber-300">${r.time}</b> ${escapeHtml(r.text)}</span>
+          <button onclick="deleteReminder(${i})" class="text-rose-400">×</button>
         </div>`).join('');
     }
     function startAlarmWatcher() {
       setInterval(() => {
         const d = new Date(), now = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-        state.reminders.forEach(r => {
-          if (r.time === now && !r.done) { r.done = true; saveReminders(); addMessage('⏰ REMINDER', r.text); speakText(r.text); }
+        state.reminders.forEach(async r => {
+          if (r.time === now && !r.done) {
+            r.done = true;
+            if (state.user && r.id) await sb.from('user_reminders').update({ done: true }).eq('id', r.id);
+            localStorage.setItem('my_ai_reminders', JSON.stringify(state.reminders));
+            renderReminders();
+            addMessage('⏰ REMINDER', r.text);
+            speakText(r.text);
+          }
         });
       }, 10000);
     }
     function getNextMinute() { const d = new Date(Date.now() + 60000); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
 
-    function escapeHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
     function addMessage(sender, text) {
       const box = document.getElementById('chatBox');
       const isMe = sender === 'YOU';
@@ -427,10 +840,12 @@ Tayyar kar:
     function speakText(t) {
       if (!('speechSynthesis' in window) || !t) return;
       window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(new SpeechSynthesisUtterance(t.slice(0, 450)));
+      const u = new SpeechSynthesisUtterance(t.slice(0, 450));
+      u.lang = state.lang === 'auto' ? 'mr-IN' : state.lang;
+      window.speechSynthesis.speak(u);
     }
-    function clearChat() { document.getElementById('chatBox').innerHTML = ''; }
-    function copyStudio() { navigator.clipboard.writeText(document.getElementById('studioOutput').innerText); alert('Copied!'); }
+    function clearChat() { document.getElementById('chatBox').innerHTML = ''; state.activeConvId = null; }
+    function copyText(id) { navigator.clipboard.writeText(document.getElementById(id).innerText); alert('Copied!'); }
 
     initApp();
   </script>
